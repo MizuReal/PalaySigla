@@ -65,6 +65,7 @@ class SplitAudit:
     boxes: int
     class_counts: dict[int, int]
     object_px_percentiles: dict[int, float]
+    skipped_images: int = 0
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,7 @@ class DatasetAudit:
     cross_split_duplicates: tuple[str, ...]
     problems: tuple[str, ...]
     warnings: tuple[str, ...]
+    unreadable_labels: tuple[str, ...] = ()
 
     @property
     def has_problems(self) -> bool:
@@ -92,6 +94,7 @@ class DatasetAudit:
                     "images": split.images,
                     "annotated_images": split.annotated_images,
                     "null_images": split.null_images,
+                    "skipped_images": split.skipped_images,
                     "boxes": split.boxes,
                     "class_counts": split.class_counts,
                     "object_px_percentiles": split.object_px_percentiles,
@@ -101,6 +104,7 @@ class DatasetAudit:
             "cross_split_duplicates": list(self.cross_split_duplicates),
             "problems": list(self.problems),
             "warnings": list(self.warnings),
+            "unreadable_labels": list(self.unreadable_labels),
         }
 
 
@@ -251,7 +255,8 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def audit_dataset(config: RunConfig) -> DatasetAudit:
+def audit_dataset(config: RunConfig, *, skip_unreadable: bool = False) -> DatasetAudit:
+    """Score an export. ``skip_unreadable`` mirrors the trainer, which drops such images."""
     root = resolve_dataset_root(config)
     data = load_data_yaml(root)
     class_names = load_class_names(data, root / DATA_YAML_NAME)
@@ -263,6 +268,7 @@ def audit_dataset(config: RunConfig) -> DatasetAudit:
     hash_splits: dict[str, set[str]] = defaultdict(set)
     all_object_px: list[float] = []
     totals_by_class: Counter[int] = Counter()
+    unreadable: list[str] = []
     train_null_images = 0
 
     for split_key in SPLIT_KEYS:
@@ -281,6 +287,8 @@ def audit_dataset(config: RunConfig) -> DatasetAudit:
                 all_object_px=all_object_px,
                 totals_by_class=totals_by_class,
                 problems=problems,
+                skip_unreadable=skip_unreadable,
+                unreadable=unreadable,
             )
         )
         if split_key == "train":
@@ -322,6 +330,7 @@ def audit_dataset(config: RunConfig) -> DatasetAudit:
         cross_split_duplicates=tuple(duplicated[:MAX_REPORTED_ITEMS]),
         problems=tuple(problems),
         warnings=tuple(warnings),
+        unreadable_labels=tuple(unreadable),
     )
 
 
@@ -334,6 +343,8 @@ def audit_split(
     all_object_px: list[float],
     totals_by_class: Counter[int],
     problems: list[str],
+    skip_unreadable: bool,
+    unreadable: list[str],
 ) -> SplitAudit:
     images = iter_images(split.images_dir)
     if not images:
@@ -343,10 +354,18 @@ def audit_split(
     class_counts: Counter[int] = Counter()
     object_px: list[float] = []
     null_images = 0
+    skipped_images = 0
 
     for image in images:
         hash_splits[file_sha256(image)].add(split.name)
-        boxes = read_boxes(label_path_for(image), class_count)
+        try:
+            boxes = read_boxes(label_path_for(image), class_count)
+        except DatasetError as error:
+            if not skip_unreadable:
+                raise
+            unreadable.append(str(error))
+            skipped_images += 1
+            continue
         if not boxes:
             null_images += 1
             continue
@@ -361,7 +380,7 @@ def audit_split(
     return SplitAudit(
         name=split.name,
         images=len(images),
-        annotated_images=len(images) - null_images,
+        annotated_images=len(images) - null_images - skipped_images,
         null_images=null_images,
         boxes=sum(class_counts.values()),
         class_counts=dict(sorted(class_counts.items())),
@@ -369,6 +388,7 @@ def audit_split(
             percentile_value: round(percentile(object_px, percentile_value / 100), 1)
             for percentile_value in PERCENTILES
         },
+        skipped_images=skipped_images,
     )
 
 
@@ -427,7 +447,7 @@ def format_audit(audit: DatasetAudit) -> str:
         "",
     ]
     header = (
-        f"{'split':<7}{'images':>8}{'labelled':>10}{'null':>7}{'boxes':>8}"
+        f"{'split':<7}{'images':>8}{'labelled':>10}{'null':>7}{'skipped':>9}{'boxes':>8}"
         f"{'p10 px':>9}{'median px':>11}{'p90 px':>9}"
     )
     lines.append(header)
@@ -435,7 +455,7 @@ def format_audit(audit: DatasetAudit) -> str:
     for split in audit.splits:
         lines.append(
             f"{split.name:<7}{split.images:>8}{split.annotated_images:>10}"
-            f"{split.null_images:>7}{split.boxes:>8}"
+            f"{split.null_images:>7}{split.skipped_images:>9}{split.boxes:>8}"
             f"{split.object_px_percentiles.get(10, 0.0):>9.1f}"
             f"{split.object_px_percentiles.get(50, 0.0):>11.1f}"
             f"{split.object_px_percentiles.get(90, 0.0):>9.1f}"
@@ -444,10 +464,19 @@ def format_audit(audit: DatasetAudit) -> str:
     if audit.cross_split_duplicates:
         lines += ["", "Duplicate images across splits:"]
         lines += [f"  - {digest[:12]}" for digest in audit.cross_split_duplicates]
+    if audit.unreadable_labels:
+        lines += [
+            "",
+            f"Labels the trainer will discard ({len(audit.unreadable_labels)}):",
+        ]
+        lines += [f"  - {message}" for message in audit.unreadable_labels[:MAX_REPORTED_ITEMS]]
+        hidden = len(audit.unreadable_labels) - MAX_REPORTED_ITEMS
+        if hidden > 0:
+            lines.append(f"  ... and {hidden} more")
     if audit.warnings:
         lines += ["", "Warnings:"] + [f"  - {warning}" for warning in audit.warnings]
     if audit.problems:
         lines += ["", "Problems:"] + [f"  - {problem}" for problem in audit.problems]
-    if not audit.problems and not audit.warnings:
+    if not audit.problems and not audit.warnings and not audit.unreadable_labels:
         lines += ["", "Audit clean."]
     return "\n".join(lines)

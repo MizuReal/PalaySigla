@@ -111,6 +111,17 @@ def test_audit_rejects_malformed_label(tmp_path: Path) -> None:
         audit_dataset(make_config(root))
 
 
+def test_audit_reports_labels_the_trainer_would_discard(tmp_path: Path) -> None:
+    root = write_dataset(tmp_path / "dataset", {"train": 2, "valid": 1, "test": 1})
+    (root / "train" / "labels" / "train_0.txt").write_text("0 0.5 0.5 0.05\n")
+
+    audit = audit_dataset(make_config(root), skip_unreadable=True)
+
+    assert len(audit.unreadable_labels) == 1
+    assert "expected 5" in audit.unreadable_labels[0]
+    assert not audit.has_problems
+
+
 def test_audit_rejects_class_id_out_of_range(tmp_path: Path) -> None:
     root = write_dataset(
         tmp_path / "dataset", {"train": 1, "valid": 1, "test": 1}, box="3 0.5 0.5 0.05 0.05"

@@ -15,6 +15,7 @@ API image, and the backend only ever loads the exported ONNX artifact.
 | `export.py` | ONNX export, input-shape assertion, SHA-256, `.pt` parity check |
 | `cli.py` | `python -m machine_learning.cli audit\|train\|evaluate\|export` |
 | `configs/train.yaml` | The recipe: 1280 px input, YOLO11-S, camera-simulation augmentation |
+| `palay_variety/` | Separate variety pipeline (5 grain classes, 1024 px) — see `palay_variety/README.md` |
 
 ## Setup
 
@@ -71,6 +72,19 @@ export in a temp directory and assert on the audit's findings.
 The audit reads the export read-only; `data.yaml` is rewritten with resolved
 absolute paths next to the run output, so the downloaded dataset keeps working
 on any host.
+
+## Variety detector
+
+The paddy variety model — one box per grain, five variety classes at 1024 px — is
+a separate pipeline in `palay_variety/`, with its own recipe, CLI, per-class
+scoring, composition metric, and Kaggle notebook. It imports this package's
+audit, `data.yaml` preparation, and ONNX export helpers; nothing above changes
+for it.
+
+```bash
+python -m machine_learning.palay_variety.cli audit
+python -m machine_learning.palay_variety.cli train
+```
 
 ## Kaggle
 

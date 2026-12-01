@@ -1,0 +1,56 @@
+# PalaySigla variety detector — YOLO11-S training recipe.
+#
+# One box per fully visible grain, variety as the class. The capture, tiling,
+# and serving contract is palay_detection_prototyping/VARIETY.md.
+#
+# Session limits are deliberately absent: a 12 h Kaggle cap, the device index,
+# and the time guard belong to the runtime override the notebook writes, so this
+# recipe stays identical on a workstation and on Kaggle.
+#
+# Paths resolve against the repository root; override with absolute paths on
+# Kaggle (/kaggle/input/... and /kaggle/working/...).
+
+dataset_root: backend/datasets/variety   # unzipped Roboflow "YOLOv11" export (contains data.yaml)
+output_dir: machine_learning/runs
+run_name: yolo11s-variety-1024
+
+model: yolo11s.pt                     # COCO-pretrained starting point
+
+train:
+  imgsz: 1024                         # tiles are native 1024; 640 would throw away 60% of each grain
+  epochs: 150
+  patience: 30
+  batch: 16                           # T4 16 GB with AMP; drop to 8 if the card runs out of memory
+  device: 0                           # "cpu" when no GPU is available
+  workers: 4                          # Kaggle has 4 vCPU; more thrashes the data loader
+  seed: 0
+  deterministic: true
+  pretrained: true
+  cache: false                        # 6263 x 1024 px tiles are ~20 GB of RAM
+  exist_ok: false
+
+  # Grains are scattered with no canonical orientation, so flips and rotation
+  # are free augmentation. Mosaic packs partial trays together the way a phone
+  # frames them. Photometric randaugment does not apply to detection (it is a
+  # classification-only hyperparameter), which is what we want: husk colour is
+  # a variety cue and posterize/equalize/solarize would destroy it.
+  hsv_h: 0.015
+  hsv_s: 0.15
+  hsv_v: 0.20
+  degrees: 15.0
+  translate: 0.10
+  scale: 0.20
+  shear: 10.0
+  perspective: 0.0
+  flipud: 0.5
+  fliplr: 0.5
+  mosaic: 1.0
+  close_mosaic: 20
+  mixup: 0.0
+  copy_paste: 0.0
+  erasing: 0.0
+
+  plots: true
+  save: true
+  save_period: 10                     # checkpoint every 10 epochs; survives a session timeout
+  val: true
