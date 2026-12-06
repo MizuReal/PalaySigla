@@ -2,11 +2,11 @@
 #
 # Every value that changes model behaviour lives here, so a run is reproducible
 # from the commit that produced it. Paths are resolved against the repository
-# root; override with absolute paths on Kaggle (e.g. /kaggle/input/palay-mold).
+# root; override with absolute paths on Kaggle (e.g. /kaggle/input/palay-mold-v4).
 
-dataset_root: backend/datasets/mold   # unzipped Roboflow "YOLOv11" export (contains data.yaml)
+dataset_root: backend/datasets/molds  # unzipped Roboflow "YOLOv11" export (contains data.yaml)
 output_dir: machine_learning/runs
-run_name: yolo11s-1280
+run_name: yolo11s-1280-mold-balanced
 
 model: yolo11s.pt                     # COCO-pretrained starting point
 

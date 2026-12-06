@@ -32,7 +32,8 @@ raises a small-object warning but is not a blocking problem.
 ## 2. Import the notebook
 
 1. <https://www.kaggle.com/code> → **New Notebook**.
-2. **File → Import Notebook** → upload `machine_learning/kaggle/mold.ipynb`.
+2. **File → Import Notebook** → upload
+   `machine_learning/palay_molds_defects/kaggle/mold.ipynb`.
 
 ## 3. Configure the session
 
@@ -47,17 +48,19 @@ raises a small-object warning but is not a blocking problem.
 
 | Cell | What it does | Time |
 |---|---|---|
-| 1–2 | install `ultralytics`/`onnx`/`onnxruntime`, print GPU and versions | ~2 min |
+| 1 | setup notes, dataset upload, and notebook settings | — |
+| 2 | install `ultralytics`/`onnx`/`onnxruntime`, print GPU and versions | ~2 min |
 | 3 | clone the repo (or `git pull` an existing clone), print the commit | seconds |
 | 4 | find the one-class dataset, print split image counts | seconds |
-| 5 | shared helpers (`run_cli`, `read_json`) | seconds |
+| 5 | shared helper (`run_cli`) | seconds |
 | 6 | write `/kaggle/working/mold.kaggle.yaml` (absolute paths, `device 0`, `time 10.5`) | seconds |
 | 7 | audit — blocks on duplicates, empty classes, malformed labels, and objects under 16 px | ~1 min |
 | 8 | smoke run: 1 epoch on 25 % of train, separate output dir | ~5 min |
 | 9 | **full training run** (resumes if interrupted) | up to 10.5 h |
 | 10 | evaluate on `test`, overall + per-class scores, review images | ~5 min |
-| 11 | export ONNX at 1280, SHA-256, checkpoint/graph parity | ~3 min |
-| 12 | write `handoff.json` and bundle `/kaggle/working/artifacts` into `mold-artifacts.zip` | seconds |
+| 11 | export ONNX at 1280, write `export.json`, SHA-256, checkpoint/graph parity | ~3 min |
+| 12 | print the backend handoff from `export.json` | seconds |
+| 13 | bundle `/kaggle/working/artifacts` into `mold-artifacts.zip` | seconds |
 
 The smoke run is the epoch-time probe: if cell 8 reports an epoch time that
 would not fit the 10.5 h budget, either lower `epochs` in the config cell or
@@ -88,7 +91,7 @@ The zip contains:
 |---|---|
 | `best.onnx` | the artifact the backend loads |
 | `best.pt` | checkpoint, for a later resume or re-export |
-| `handoff.json` | `ASSESS_MODEL_PATH`, `ASSESS_MODEL_SHA256`, `ASSESS_IMGSZ` |
+| `export.json` | `ASSESS_MODEL_PATH`, `ASSESS_MODEL_SHA256`, `ASSESS_IMGSZ` |
 | `run_summary.json` | dataset, recipe, split counts, weight hash, final metrics |
 | `evaluation.json` | precision, recall, mAP50, mAP50-95, per-class AP |
 | `results.csv`, plots | training curve and confusion matrix |
@@ -97,7 +100,7 @@ Set the deployment values:
 
 ```
 ASSESS_MODEL_PATH=<best.onnx on the server>
-ASSESS_MODEL_SHA256=<hash from handoff.json>
+ASSESS_MODEL_SHA256=<hash from export.json>
 ASSESS_IMGSZ=1280
 ```
 
@@ -133,7 +136,7 @@ A checkpoint is shippable only when, on the locked test split:
 
 - Do not train on the valid or test split "for a few epochs" to compare recipes; use the smoke run.
 - Do not tune hyperparameters against the test split. Use `valid`, then score `test` once.
-- Do not edit `configs/train.yaml` inside the Kaggle clone to change paths; the config cell overrides them, and edits are lost on the next clone.
+- Do not edit `palay_molds_defects/molds.yaml` inside the Kaggle clone to change paths; the config cell overrides them, and edits are lost on the next clone.
 - Do not upload the raw v4 zip or the archive-only `.fixed.zip` for training; both contain polygon labels the detector cannot decode.
 - Do not ship a checkpoint whose `export` parity check failed.
 - Do not commit `best.pt`, `best.onnx`, or `mold-artifacts.zip`.

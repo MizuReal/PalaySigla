@@ -1,10 +1,10 @@
-"""Command line entry point for the PalaySigla training pipeline.
+"""Command line entry point for the PalaySigla defect/mold pipeline.
 
 Usage (from the repository root):
-    python -m machine_learning.cli audit
-    python -m machine_learning.cli train [--resume]
-    python -m machine_learning.cli evaluate --review
-    python -m machine_learning.cli export
+    python -m machine_learning.palay_molds_defects.cli audit
+    python -m machine_learning.palay_molds_defects.cli train [--resume] [--force]
+    python -m machine_learning.palay_molds_defects.cli evaluate --review
+    python -m machine_learning.palay_molds_defects.cli export
 """
 
 from __future__ import annotations
@@ -15,31 +15,31 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from machine_learning.config import (
-    DEFAULT_CONFIG_PATH,
-    ConfigError,
-    RunConfig,
-    load_run_config,
-)
+from machine_learning.config import ConfigError, RunConfig, load_run_config
 from machine_learning.dataset import DatasetError, audit_dataset, format_audit
-from machine_learning.evaluate import (
+from machine_learning.export import DEFAULT_OPSET, ExportError
+from machine_learning.palay_molds_defects.config import (
+    DEFAULT_MOLD_CONFIG_PATH,
+    load_mold_config,
+)
+from machine_learning.palay_molds_defects.evaluate import (
     DEFAULT_CONFIDENCE,
     DEFAULT_IOU,
     DEFAULT_SPLIT,
     EvaluationError,
     evaluate,
 )
-from machine_learning.export import DEFAULT_OPSET, ExportError, run_export
-from machine_learning.train import TrainingError, resume_training, train
+from machine_learning.palay_molds_defects.export import export_mold
+from machine_learning.palay_molds_defects.train import TrainingError, resume_training, train
 
 EXIT_FAILURE = 1
 EXIT_SUCCESS = 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="machine_learning", description=__doc__)
+    parser = argparse.ArgumentParser(prog="palay_molds_defects", description=__doc__)
     parser.add_argument(
-        "--config", type=Path, default=DEFAULT_CONFIG_PATH, help="Training YAML to load."
+        "--config", type=Path, default=DEFAULT_MOLD_CONFIG_PATH, help="Training YAML to load."
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -81,11 +81,15 @@ def resolve_weights(config: RunConfig, explicit: Path | None) -> Path:
     return weights
 
 
-def run_command(args: argparse.Namespace, config: RunConfig) -> int:
+def run_command(args: argparse.Namespace) -> int:
     if args.command == "audit":
-        audit = audit_dataset(config)
+        # The generic loader is deliberate: audit must diagnose a class or size
+        # drift instead of refusing to open the dataset.
+        audit = audit_dataset(load_run_config(args.config))
         print(json.dumps(audit.to_dict(), indent=2) if args.json else format_audit(audit))
         return EXIT_FAILURE if audit.has_problems else EXIT_SUCCESS
+
+    config = load_mold_config(args.config)
 
     if args.command == "train":
         summary = resume_training(config) if args.resume else train(config, force=args.force)
@@ -104,7 +108,7 @@ def run_command(args: argparse.Namespace, config: RunConfig) -> int:
         print(json.dumps(result, indent=2))
         return EXIT_SUCCESS
 
-    result = run_export(
+    result = export_mold(
         config,
         resolve_weights(config, args.weights),
         opset=args.opset,
@@ -115,11 +119,9 @@ def run_command(args: argparse.Namespace, config: RunConfig) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    args = build_parser().parse_args(argv)
     try:
-        config = load_run_config(args.config)
-        return run_command(args, config)
+        return run_command(args)
     except (
         ConfigError,
         DatasetError,

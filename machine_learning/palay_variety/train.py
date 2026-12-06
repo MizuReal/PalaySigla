@@ -33,13 +33,13 @@ from machine_learning.dataset import (
     format_audit,
     prepare_data_yaml,
 )
+from machine_learning.metrics import read_final_metrics
 from machine_learning.palay_variety.config import (
     CLASS_NAMES,
     DEFAULT_VARIETY_CONFIG_PATH,
     NUM_CLASSES,
     load_variety_config,
 )
-from machine_learning.train import read_final_metrics
 
 MANIFEST_NAME = "variety_manifest.json"
 RUN_SUMMARY_NAME = "run_summary.json"

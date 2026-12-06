@@ -7,7 +7,6 @@ a mislabelled export cannot silently consume a GPU session.
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import sys
 from pathlib import Path
@@ -15,11 +14,9 @@ from typing import Any
 
 from machine_learning.config import (
     BEST_WEIGHT_NAME,
-    DEFAULT_CONFIG_PATH,
     WEIGHTS_DIR_NAME,
     ConfigError,
     RunConfig,
-    load_run_config,
 )
 from machine_learning.dataset import (
     DatasetAudit,
@@ -29,16 +26,15 @@ from machine_learning.dataset import (
     format_audit,
     prepare_data_yaml,
 )
+from machine_learning.metrics import read_final_metrics
+from machine_learning.palay_molds_defects.config import (
+    DEFAULT_MOLD_CONFIG_PATH,
+    load_mold_config,
+)
 
 RESULTS_CSV_NAME = "results.csv"
 RUN_SUMMARY_NAME = "run_summary.json"
 LAST_WEIGHT_NAME = "last.pt"
-METRIC_KEYS = (
-    "metrics/precision(B)",
-    "metrics/recall(B)",
-    "metrics/mAP50(B)",
-    "metrics/mAP50-95(B)",
-)
 
 
 class TrainingError(RuntimeError):
@@ -130,30 +126,9 @@ def finalize_run(
     return summary
 
 
-def read_final_metrics(results_csv: Path) -> dict[str, float]:
-    if not results_csv.is_file():
-        return {}
-    with results_csv.open(newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    if not rows:
-        return {}
-
-    final_row = rows[-1]
-    metrics: dict[str, float] = {}
-    for key in METRIC_KEYS:
-        raw_value = final_row.get(key)
-        if raw_value is None:
-            continue
-        try:
-            metrics[key] = float(raw_value)
-        except ValueError:
-            continue
-    return metrics
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    parser.add_argument("--config", type=Path, default=DEFAULT_MOLD_CONFIG_PATH)
     parser.add_argument(
         "--force", action="store_true", help="Train even when the audit reports problems."
     )
@@ -163,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        config = load_run_config(args.config)
+        config = load_mold_config(args.config)
         summary = resume_training(config) if args.resume else train(config, force=args.force)
     except (ConfigError, DatasetError, TrainingError) as error:
         print(f"error: {error}", file=sys.stderr)

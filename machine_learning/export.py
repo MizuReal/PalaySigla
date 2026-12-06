@@ -7,23 +7,14 @@ checkpoint it came from.
 
 from __future__ import annotations
 
-import argparse
 import hashlib
-import json
-import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from machine_learning.config import (
-    DEFAULT_CONFIG_PATH,
-    ConfigError,
-    RunConfig,
-    load_run_config,
-)
+from machine_learning.config import RunConfig
 from machine_learning.dataset import (
     IMAGE_SUFFIXES,
-    DatasetError,
     discover_splits,
     require_split,
     resolve_dataset_root,
@@ -242,26 +233,3 @@ def run_export(
             config.imgsz,
         )
     return result
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
-    parser.add_argument("--weights", type=Path, default=None)
-    parser.add_argument("--opset", type=int, default=DEFAULT_OPSET)
-    parser.add_argument("--skip-parity", action="store_true")
-    args = parser.parse_args(argv)
-
-    try:
-        config = load_run_config(args.config)
-        weights = args.weights or config.weights_path
-        result = run_export(config, weights, opset=args.opset, check_parity=not args.skip_parity)
-    except (ConfigError, DatasetError, ExportError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
-    print(json.dumps(result, indent=2))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -15,29 +15,22 @@ from typing import Any
 
 from machine_learning.config import (
     BEST_WEIGHT_NAME,
-    DEFAULT_CONFIG_PATH,
     WEIGHTS_DIR_NAME,
     ConfigError,
     RunConfig,
-    load_run_config,
 )
-from machine_learning.dataset import (
-    DATA_YAML_NAME,
-    DatasetError,
-    discover_splits,
-    load_data_yaml,
-    prepare_data_yaml,
-    require_split,
-    resolve_dataset_root,
+from machine_learning.dataset import DatasetError, prepare_data_yaml
+from machine_learning.palay_molds_defects.config import (
+    DEFAULT_MOLD_CONFIG_PATH,
+    DEFAULT_SPLIT,
+    dataset_class_names,
+    load_mold_config,
+    resolve_split,
 )
-from machine_learning.dataset import (
-    load_class_names as read_class_names,
-)
+from machine_learning.review import write_review_set
 
 DEFAULT_CONFIDENCE = 0.25
 DEFAULT_IOU = 0.7
-DEFAULT_SPLIT = "test"
-FALLBACK_SPLIT = "val"
 EVALUATION_SUMMARY_NAME = "evaluation.json"
 
 
@@ -62,7 +55,7 @@ def evaluate(
             "ultralytics is not installed. " "Run: pip install -r machine_learning/requirements.txt"
         ) from error
 
-    resolved_split = resolve_evaluation_split(config, split)
+    resolved_split = resolve_split(config, split)
     data_yaml = prepare_data_yaml(config, config.output_dir / f"{config.run_name}-data.yaml")
 
     model = YOLO(str(weights))
@@ -103,16 +96,6 @@ def require_weights(weights: Path) -> None:
         raise EvaluationError(f"Checkpoint not found: {weights}. Pass --weights, or train first.")
 
 
-def resolve_evaluation_split(config: RunConfig, requested: str) -> str:
-    splits = discover_splits(resolve_dataset_root(config))
-    if requested in splits:
-        return requested
-    if requested == DEFAULT_SPLIT and FALLBACK_SPLIT in splits:
-        return FALLBACK_SPLIT
-    require_split(splits, requested)
-    return requested
-
-
 def metric_value(metrics: Any, attribute: str) -> float:
     value = getattr(getattr(metrics, "box", None), attribute, None)
     if value is None:
@@ -138,38 +121,12 @@ def per_class_ap(metrics: Any, config: RunConfig) -> dict[str, dict[str, Any]]:
 
 
 def class_names_for(config: RunConfig) -> dict[int, str]:
-    root = resolve_dataset_root(config)
-    return read_class_names(load_data_yaml(root), root / DATA_YAML_NAME)
-
-
-def write_review_set(
-    config: RunConfig,
-    weights: Path,
-    *,
-    split: str,
-    confidence: float = DEFAULT_CONFIDENCE,
-) -> Path:
-    """Render predictions onto the held-out images for a visual false-positive audit."""
-    from ultralytics import YOLO
-
-    split_paths = require_split(discover_splits(resolve_dataset_root(config)), split)
-    output_name = f"{config.run_name}-review-{split}"
-    model = YOLO(str(weights))
-    model.predict(
-        source=str(split_paths.images_dir),
-        imgsz=config.imgsz,
-        conf=confidence,
-        save=True,
-        project=str(config.output_dir),
-        name=output_name,
-        verbose=False,
-    )
-    return config.output_dir / output_name
+    return dataset_class_names(config)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    parser.add_argument("--config", type=Path, default=DEFAULT_MOLD_CONFIG_PATH)
     parser.add_argument(
         "--weights",
         type=Path,
@@ -183,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        config = load_run_config(args.config)
+        config = load_mold_config(args.config)
         weights = args.weights or config.weights_path
         result = evaluate(
             config,

@@ -1,6 +1,7 @@
-"""Training tooling for the PalaySigla defect and mold detector.
+"""Shared training infrastructure for PalaySigla detectors.
 
-Training dependencies (torch, ultralytics) live here on purpose: the FastAPI
-backend only ever loads the exported ONNX artifact, so its deployment image
-stays small enough for the Render free tier.
+The model-specific pipelines live in ``palay_molds_defects`` and
+``palay_variety``. Training dependencies (torch, ultralytics) live here on
+purpose: the FastAPI backend only ever loads exported ONNX artifacts, so its
+deployment image stays small enough for the Render free tier.
 """

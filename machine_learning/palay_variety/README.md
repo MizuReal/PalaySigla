@@ -4,9 +4,9 @@ Per-grain paddy variety detector: five varieties, one bounding box per grain,
 variety as the class. One package holds the whole variety pipeline — recipe,
 audit call, training lifecycle, scoring, composition metric, and ONNX export.
 
-The defect/mould pipeline in `machine_learning/` is untouched. This package
-imports its audit, `data.yaml` preparation, and export helpers instead of
-copying them.
+The defect/mold pipeline lives in `machine_learning/palay_molds_defects/`.
+Both packages import the shared audit, `data.yaml` preparation, metric, review,
+and ONNX export helpers instead of copying them.
 
 ## Dataset
 

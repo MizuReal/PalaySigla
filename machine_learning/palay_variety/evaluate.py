@@ -22,7 +22,6 @@ from typing import Any
 
 from machine_learning.config import ConfigError, RunConfig
 from machine_learning.dataset import DatasetError, prepare_data_yaml
-from machine_learning.evaluate import write_review_set
 from machine_learning.palay_variety.composition import labeled_instances, require_weights
 from machine_learning.palay_variety.config import (
     CLASS_NAMES,
@@ -32,6 +31,7 @@ from machine_learning.palay_variety.config import (
     load_variety_config,
     resolve_split,
 )
+from machine_learning.review import write_review_set
 
 DEFAULT_CONFIDENCE = 0.25
 DEFAULT_IOU = 0.7

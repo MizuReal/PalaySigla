@@ -16,7 +16,6 @@ import yaml
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = PACKAGE_ROOT.parent
-DEFAULT_CONFIG_PATH = PACKAGE_ROOT / "configs" / "train.yaml"
 
 REQUIRED_TOP_LEVEL_KEYS = ("dataset_root", "output_dir", "run_name", "model", "train")
 REQUIRED_TRAIN_KEYS = ("imgsz", "epochs", "batch", "patience")
@@ -65,7 +64,7 @@ def resolve_repo_path(raw: str) -> Path:
     return (REPO_ROOT / candidate).resolve()
 
 
-def load_run_config(path: Path = DEFAULT_CONFIG_PATH) -> RunConfig:
+def load_run_config(path: Path) -> RunConfig:
     resolved = path.expanduser()
     if not resolved.is_file():
         raise ConfigError(f"Training config not found: {resolved}")

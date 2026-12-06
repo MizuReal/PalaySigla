@@ -8,7 +8,11 @@ from types import SimpleNamespace
 import pytest
 from machine_learning.config import RunConfig
 from machine_learning.dataset import DatasetAudit
-from machine_learning.train import TrainingError, resume_training, train_arguments
+from machine_learning.palay_molds_defects.train import (
+    TrainingError,
+    resume_training,
+    train_arguments,
+)
 
 LAST_WEIGHT = "last.pt"
 BEST_WEIGHT = "best.pt"
@@ -16,7 +20,7 @@ BEST_WEIGHT = "best.pt"
 
 def make_config(tmp_path: Path) -> RunConfig:
     return RunConfig(
-        config_path=tmp_path / "train.yaml",
+        config_path=tmp_path / "molds.yaml",
         dataset_root=tmp_path / "dataset",
         output_dir=tmp_path / "runs",
         run_name="unit",
@@ -75,12 +79,16 @@ def test_resume_continues_from_last_checkpoint(
 
     model = FakeModel()
     monkeypatch.setattr(
-        "machine_learning.train.audit_dataset", lambda _config: make_audit(tmp_path)
+        "machine_learning.palay_molds_defects.train.audit_dataset",
+        lambda _config: make_audit(tmp_path),
     )
     monkeypatch.setattr(
-        "machine_learning.train.prepare_data_yaml", lambda _config, _destination: data_yaml
+        "machine_learning.palay_molds_defects.train.prepare_data_yaml",
+        lambda _config, _destination: data_yaml,
     )
-    monkeypatch.setattr("machine_learning.train.load_model", lambda _weights: model)
+    monkeypatch.setattr(
+        "machine_learning.palay_molds_defects.train.load_model", lambda _weights: model
+    )
 
     summary = resume_training(config)
 
