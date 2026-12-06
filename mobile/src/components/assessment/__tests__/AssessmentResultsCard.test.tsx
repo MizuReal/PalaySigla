@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { fireEvent, render } from '@testing-library/react-native'
 import { StyleSheet, Text } from 'react-native'
 import AssessmentResultsCard from '../AssessmentResultsCard'
-import type { AssessmentData, DefectDetection } from '../../../types/api'
+import type { AssessmentData, DefectDetection, VarietyComposition } from '../../../types/api'
 
 const HIGHER: DefectDetection = {
   class_key: 'mold_discoloration',
@@ -30,6 +30,7 @@ const DATA: AssessmentData = {
   severity: 'low',
   severity_bands: { none_max: 0.0025, low_max: 0.01, moderate_max: 0.03 },
   quality_status: 'good',
+  variety: null,
   needs_review: true,
   review_confidence_threshold: 0.55,
   inference_ms: 720,
@@ -147,6 +148,7 @@ describe('AssessmentResultsCard', () => {
       defect_rate: 0,
       severity: 'none',
       quality_status: 'premium',
+      variety: null,
       needs_review: false,
     })
 
@@ -184,3 +186,76 @@ describe('AssessmentResultsCard', () => {
     expect(screen.getByText('AI guidance')).toBeTruthy()
   })
 })
+
+const VARIETY: VarietyComposition = {
+  top_class: 'RC222',
+  top_label: 'RC 222',
+  top_share: 0.75,
+  grains: 8,
+  tiles: 3,
+  counts: { LONGPIN: 0, RC160: 2, RC216: 0, RC218: 0, RC222: 6 },
+  shares: [
+    { class_key: 'RC222', label: 'RC 222', count: 6, share: 0.75, mean_confidence: 0.81 },
+    { class_key: 'RC160', label: 'RC 160', count: 2, share: 0.25, mean_confidence: 0.74 },
+  ],
+  coverage: 0.12,
+  needs_review: false,
+  review_reasons: [],
+}
+
+describe('variety section', () => {
+  it('names the most common variety with its share of counted grains', async () => {
+    const screen = await renderCard({ variety: VARIETY, unavailable_outputs: ['market_grade'] })
+
+    expect(screen.getByTestId('variety-headline').props.children).toBe('RC 222 \u2014 75%')
+    expect(
+      screen.getByText(
+        '8 grains from 3 tiles. Share of the grains counted on this photo \u2014 an estimate, not a purity test.'
+      )
+    ).toBeTruthy()
+  })
+
+  it('lists every variety with its grain count', async () => {
+    const screen = await renderCard({ variety: VARIETY, unavailable_outputs: ['market_grade'] })
+
+    expect(screen.getByText('RC 222')).toBeTruthy()
+    expect(screen.getByText('6 grains')).toBeTruthy()
+    expect(screen.getByText('RC 160')).toBeTruthy()
+    expect(screen.getByText('2 grains')).toBeTruthy()
+    expect(screen.getByText('Experimental')).toBeTruthy()
+  })
+
+  it('explains a capture gate instead of reporting a mix', async () => {
+    const blocked: VarietyComposition = {
+      ...VARIETY,
+      top_class: null,
+      top_label: null,
+      top_share: 0,
+      grains: 0,
+      shares: [],
+      needs_review: true,
+      review_reasons: ['too_few_grains', 'coverage_low'],
+    }
+
+    const screen = await renderCard({ variety: blocked, unavailable_outputs: ['market_grade'] })
+
+    expect(screen.getByTestId('variety-headline').props.children).toBe(
+      'Not enough grains to call a variety'
+    )
+    expect(
+      screen.getByText(
+        'Too few grains were found to estimate a mix. The sample covers too little of the photo.'
+      )
+    ).toBeTruthy()
+  })
+
+  it('stays hidden when the server has no variety model', async () => {
+    const screen = await renderCard()
+
+    expect(screen.queryByText('Experimental')).toBeNull()
+    expect(
+      screen.getByText('Not available from this model yet: Market grade, Variety.')
+    ).toBeTruthy()
+  })
+})
+

@@ -44,6 +44,7 @@ const ASSESSMENT_DATA: AssessmentData = {
   severity: 'none',
   severity_bands: { none_max: 0.0025, low_max: 0.01, moderate_max: 0.03 },
   quality_status: 'premium',
+  variety: null,
   needs_review: false,
   review_confidence_threshold: 0.55,
   inference_ms: 640,

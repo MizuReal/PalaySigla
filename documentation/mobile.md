@@ -579,7 +579,17 @@ DESIGN.md is untouched. Backed by `services/assessments.ts`,
   review threshold; tapping a row moves the 2px `{colors.primary}` box and
   `{colors.primary-wash}` fill to that area on the photo. A
   `{colors.surface-soft}` notice names the outputs this model cannot produce
-  yet (market grade, variety) instead of omitting them silently.
+  yet (market grade) instead of omitting them silently.
+- **Variety strip.** When the response carries `variety`, `VarietySection` sits
+  between the verdict and the AI analysis: an `{colors.mute}` "Variety" eyebrow
+  with an `{colors.accent-yellow-pale}` "Experimental" chip, the headline
+  variety with its share of counted grains, one 4px `{colors.primary}` share bar
+  per variety (`{colors.hairline}` track) labelled with its grain count, and a
+  caption stating that the figure is an estimate, not a purity test. Shares are
+  quotes of counted grains, never the detector's confidence. When a capture gate
+  rejects the photo, the headline reads "Not enough grains to call a variety"
+  and the `{colors.error}` notice explains the gate instead of showing 0 %.
+  The strip is absent when the server has no variety model.
 - **Thresholds come from the server.** The coverage bands and the review
   confidence cutoff ship in the response (`severity_bands`,
   `review_confidence_threshold`, per-detection `needs_review`), so the copy

@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.ml.detection.constants import CLASS_NAMES, DEFAULT_MAX_DETECTIONS
+from app.ml.variety.constants import CLASS_NAMES as VARIETY_CLASS_NAMES
 from app.models.chat import MAX_HISTORY_MESSAGES, ChatTurn
 
 Severity = Literal["none", "low", "moderate", "high"]
@@ -37,6 +38,41 @@ class SeverityBands(BaseModel):
     moderate_max: float = Field(ge=0.0, le=1.0, description="Coverage at or below is 'moderate'.")
 
 
+class VarietyShare(BaseModel):
+    """One variety's count and confidence inside an assessment."""
+
+    class_key: str
+    label: str
+    count: int = Field(ge=0, description="Grains counted as this variety.")
+    share: float = Field(ge=0.0, le=1.0, description="Share of all counted grains.")
+    mean_confidence: float = Field(
+        ge=0.0,
+        le=1.0,
+        description="Mean detector confidence across this variety's boxes.",
+    )
+
+
+class VarietyComposition(BaseModel):
+    """Per-grain variety mix for one photo, plus the gates behind it."""
+
+    top_class: str | None = Field(description="Variety with the most counted grains.")
+    top_label: str | None
+    top_share: float = Field(ge=0.0, le=1.0, description="Share of counted grains.")
+    grains: int = Field(ge=0, description="Grains counted across every variety.")
+    tiles: int = Field(ge=0, description="Tiles the photo was cut into.")
+    counts: dict[str, int] = Field(description="Grains per variety class key.")
+    shares: list[VarietyShare]
+    coverage: float = Field(
+        ge=0.0,
+        le=1.0,
+        description="Share of the photo inside grain boxes.",
+    )
+    needs_review: bool = Field(description="True when a capture gate rejected the photo.")
+    review_reasons: list[str] = Field(
+        description="Gate keys behind needs_review; empty when the photo is usable.",
+    )
+
+
 class AssessmentData(BaseModel):
     available_outputs: list[str] = Field(
         description="Outputs this model actually produces.",
@@ -56,6 +92,10 @@ class AssessmentData(BaseModel):
         description="Coverage cutoffs that produced this severity.",
     )
     quality_status: QualityStatus
+    variety: VarietyComposition | None = Field(
+        default=None,
+        description="Variety mix; None when the variety model is not configured.",
+    )
     needs_review: bool = Field(
         description="True when a detection sits below the review confidence threshold.",
     )
@@ -73,6 +113,25 @@ class AssessmentResponse(BaseModel):
     error: None = None
 
 
+class AdviceVarietyContext(BaseModel):
+    """The variety measurement the client may send to the advice endpoint.
+
+    Only the headline figures travel: the advisor talks about the mix, it does
+    not re-derive class statistics.
+    """
+
+    top_class: str
+    top_share: float = Field(ge=0.0, le=1.0, description="Share of counted grains.")
+    grains: int = Field(ge=0, description="Grains counted across every variety.")
+
+    @field_validator("top_class")
+    @classmethod
+    def known_variety(cls, value: str) -> str:
+        if value not in VARIETY_CLASS_NAMES:
+            raise ValueError(f"Unknown variety class: {value}")
+        return value
+
+
 class AssessmentAdviceContext(BaseModel):
     """The measurements the client may send to the advice endpoint.
 
@@ -87,6 +146,10 @@ class AssessmentAdviceContext(BaseModel):
     )
     highest_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     lowest_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    variety: AdviceVarietyContext | None = Field(
+        default=None,
+        description="Variety mix when the model produced one; omitted otherwise.",
+    )
 
     @field_validator("counts")
     @classmethod

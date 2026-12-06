@@ -197,19 +197,22 @@ the backend loads for cropping.
 
 ### `POST /api/assessments/image`
 
-Detects mold and discolored grain in a top-down photo of a paddy sample.
+Detects mold and discolored grain, and — when a variety artifact is configured —
+the per-grain variety mix, in one top-down photo of a paddy sample.
 **Requires authentication** (the same bearer rule as `/api/chat`) and is the
-only path to the defect detector.
+only path to either detector.
 
 Body: `multipart/form-data` with a single `file` field — a JPEG or PNG photo,
-at most 10 MB. The photo is stretched to the model's trained input size
-(1280×1280), decoded into boxes, and aggregated into a coverage estimate.
+at most 10 MB. Both models read the same decoded photo and run concurrently: the
+defect detector stretches it to 1280×1280, while the variety detector cuts it
+into 1024 px tiles with 15 % overlap, detects grains per tile, and merges them
+with class-wise NMS before counting shares.
 
 ```json
 {
   "data": {
-    "available_outputs": ["mold", "quality_status"],
-    "unavailable_outputs": ["market_grade", "variety"],
+    "available_outputs": ["mold", "quality_status", "variety"],
+    "unavailable_outputs": ["market_grade"],
     "detections": [
       {
         "class_key": "mold_discoloration",
@@ -225,6 +228,24 @@ at most 10 MB. The photo is stretched to the model's trained input size
     "severity": "moderate",
     "severity_bands": { "none_max": 0.0025, "low_max": 0.0100, "moderate_max": 0.0300 },
     "quality_status": "fair",
+    "variety": {
+      "top_class": "RC222",
+      "top_label": "RC 222",
+      "top_share": 0.7778,
+      "grains": 18,
+      "tiles": 6,
+      "counts": { "LONGPIN": 1, "RC160": 1, "RC216": 0, "RC218": 2, "RC222": 14 },
+      "shares": [
+        { "class_key": "RC222", "label": "RC 222", "count": 14, "share": 0.7778, "mean_confidence": 0.8100 },
+        { "class_key": "RC218", "label": "RC 218", "count": 2, "share": 0.1111, "mean_confidence": 0.7400 },
+        { "class_key": "LONGPIN", "label": "Longpin", "count": 1, "share": 0.0556, "mean_confidence": 0.6900 },
+        { "class_key": "RC160", "label": "RC 160", "count": 1, "share": 0.0556, "mean_confidence": 0.7100 },
+        { "class_key": "RC216", "label": "RC 216", "count": 0, "share": 0.0, "mean_confidence": 0.0 }
+      ],
+      "coverage": 0.1900,
+      "needs_review": false,
+      "review_reasons": []
+    },
     "needs_review": false,
     "review_confidence_threshold": 0.55,
     "inference_ms": 512,
@@ -244,9 +265,20 @@ at most 10 MB. The photo is stretched to the model's trained input size
 | `severity` | `none` / `low` / `moderate` / `high`, banded on `defect_rate` |
 | `severity_bands` | Coverage cutoffs behind `severity` (`none_max`, `low_max`, `moderate_max`) |
 | `quality_status` | Derived from severity: `premium` / `good` / `fair` / `poor` |
-| `needs_review` | True when any detection falls below the review confidence (0.55 default) |
+| `variety` | Per-grain variety mix, or `null` when no variety model is configured |
+| `variety.top_share` | Share of counted grains in `top_class`; `0` when nothing was counted |
+| `variety.shares` | Every variety with its count, share, and mean box confidence, ordered by count |
+| `variety.review_reasons` | Capture gates that rejected the photo (`too_few_grains`, `coverage_low`, `coverage_high`, `confidence_low`) |
+| `needs_review` | True when any defect box falls below the review confidence (0.55 default) |
 | `review_confidence_threshold` | The cutoff that set `needs_review` |
-| `unavailable_outputs` | Outputs this model cannot produce yet |
+| `available_outputs` | Outputs this server actually produced for this request |
+| `unavailable_outputs` | Promised outputs the model does not produce (always `market_grade`) |
+
+`variety.top_share` is a share of counted grains, not a purity measurement and
+not the detector's confidence; `mean_confidence` is the per-box confidence.
+When `variety.needs_review` is true, report the capture-gate reason and ask for
+a retake instead of a percentage.
+
 
 Error responses:
 

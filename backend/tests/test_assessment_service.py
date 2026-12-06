@@ -12,7 +12,13 @@ from app.ml.detection.constants import (
 )
 from app.ml.detection.postprocess import RawDetection
 from app.services.assessment import AssessmentService, classify_severity
-from tests.assessment_fixtures import FakeDetector, encode_image, make_detection
+from app.services.variety import VarietyService
+from tests.assessment_fixtures import (
+    FakeDetector,
+    FakeVarietyDetector,
+    encode_image,
+    make_detection,
+)
 
 
 def _service(detections: list[RawDetection], **overrides) -> AssessmentService:
@@ -138,3 +144,47 @@ def test_classify_severity_bands() -> None:
     assert classify_severity(0.0099) == SEVERITY_LOW
     assert classify_severity(0.011) == SEVERITY_MODERATE
     assert classify_severity(0.031) == SEVERITY_HIGH
+
+
+async def test_variety_runs_on_the_same_photo_and_reports_shares() -> None:
+    settings = Settings(_env_file=None)
+    variety_detections = [
+        make_detection(confidence=0.9, box=(10.0, 10.0, 110.0, 110.0), class_index=4)
+        for _ in range(6)
+    ] + [
+        make_detection(confidence=0.8, box=(200.0, 200.0, 300.0, 300.0), class_index=1)
+        for _ in range(2)
+    ]
+    variety_detector = FakeVarietyDetector(variety_detections)
+    service = AssessmentService(
+        detector=FakeDetector([make_detection(confidence=0.9)]),
+        executor=ThreadPoolExecutor(max_workers=1),
+        settings=settings,
+        variety=VarietyService(
+            detector=variety_detector,
+            executor=ThreadPoolExecutor(max_workers=1),
+            settings=settings,
+        ),
+    )
+
+    data = await service.process(encode_image(), "image/png")
+
+    assert data.available_outputs == ["mold", "quality_status", "variety"]
+    assert data.unavailable_outputs == ["market_grade"]
+    assert data.variety is not None
+    assert data.variety.grains == 8
+    assert data.variety.top_class == "RC222"
+    assert data.variety.top_label == "RC 222"
+    assert data.variety.top_share == pytest.approx(0.75)
+    assert data.variety.counts["RC160"] == 2
+    assert data.variety.needs_review is False
+    assert data.variety.tiles >= 1
+    assert variety_detector.calls == 1
+    assert variety_detector.image_shape == (960, 1280, 3)
+
+
+async def test_variety_stays_unavailable_without_a_configured_model() -> None:
+    data = await _service([]).process(encode_image(), "image/png")
+
+    assert data.variety is None
+    assert data.unavailable_outputs == ["market_grade", "variety"]

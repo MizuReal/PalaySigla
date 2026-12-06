@@ -14,7 +14,8 @@ FastAPI application. Serves two proxy/API features plus the health check:
 - **Grain assessment** (`POST /api/assessments/image`) — runs the YOLO11-S
   defect detector (ONNX, loaded once at boot) on a top-down paddy photo and
   returns detections, defect coverage, severity, and a derived quality status.
-  Market grade and variety remain planned: the model has a single defect class.
+  When a variety artifact is configured, the same request also counts grains per
+  variety and returns the mix. Market grade remains planned.
 - **`GET /health`**.
 
 ## Requirements
@@ -42,8 +43,11 @@ scanning, train the digit model once (the steps above; requires the dev-only
 `torch` extra) and set `SCAN_DIGIT_MODEL_PATH=models/scan_digit.onnx` — the
 app fails fast at boot without a valid model. Grain assessment follows the
 same contract: export `best.onnx` from `machine_learning/` and set
-`ASSESS_MODEL_PATH=../machine_learning/models/best.onnx`. Both models are
-required at boot.
+`ASSESS_MODEL_PATH=../machine_learning/models/best.onnx`; that artifact is
+required at boot. The variety detector is the one optional model: export
+`best.onnx` from `machine_learning/palay_variety/`, set `VARIETY_MODEL_PATH`,
+and the same request returns a per-grain variety mix. With the path empty the
+app still boots and reports `variety` under `unavailable_outputs`.
 
 ## Deployment (Render)
 
@@ -149,6 +153,13 @@ still runs.
 | `ASSESS_INFERENCE_MAX_WORKERS` | `1` | Bounded thread pool for detector inference |
 | `ASSESS_RATE_LIMIT_MAX_REQUESTS` | `10` | Per-IP sliding window cap (assessment) |
 | `ASSESS_RATE_LIMIT_WINDOW_SECONDS` | `60` | Per-IP sliding window length (assessment) |
+| `VARIETY_MODEL_PATH` | *(empty)* | Path to the variety `best.onnx`; empty disables the output instead of failing the boot |
+| `VARIETY_MODEL_SHA256` | *(empty)* | Artifact hash checked at startup when set |
+| `VARIETY_IMGSZ` | `1024` | Tile size baked into the ONNX graph; must match the export |
+| `VARIETY_CONFIDENCE_THRESHOLD` | `0.25` | Grains below this are dropped |
+| `VARIETY_IOU_THRESHOLD` | `0.45` | NMS overlap threshold, applied per tile and across seams |
+| `VARIETY_TILE_OVERLAP` | `0.15` | Overlap between tiles; grains on a seam must be seen whole |
+| `VARIETY_INFERENCE_MAX_WORKERS` | `1` | Bounded thread pool for tiled inference |
 
 ## Structure
 

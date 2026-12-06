@@ -36,6 +36,26 @@ class FakeDetector:
         return list(self._detections)
 
 
+class FakeVarietyDetector:
+    """Variety detector double with the same recording contract."""
+
+    def __init__(self, detections: list[RawDetection] | None = None) -> None:
+        self._detections = list(detections) if detections is not None else []
+        self.calls = 0
+        self.image_shape: tuple[int, ...] | None = None
+
+    def detect(
+        self,
+        image_rgb: np.ndarray,
+        *,
+        confidence_threshold: float,
+        iou_threshold: float,
+    ) -> list[RawDetection]:
+        self.calls += 1
+        self.image_shape = tuple(image_rgb.shape)
+        return list(self._detections)
+
+
 def make_detection(
     confidence: float = 0.8,
     box: tuple[float, float, float, float] = (0.0, 0.0, 128.0, 128.0),

@@ -36,3 +36,9 @@ services:
         sync: false
       - key: ASSESS_IMGSZ
         value: "1280"
+      - key: VARIETY_MODEL_PATH
+        sync: false
+      - key: VARIETY_MODEL_SHA256
+        sync: false
+      - key: VARIETY_IMGSZ
+        value: "1024"

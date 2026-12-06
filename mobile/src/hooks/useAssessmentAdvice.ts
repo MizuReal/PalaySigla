@@ -82,11 +82,22 @@ function buildContext(assessment: AssessmentData): AssessmentAdviceContext {
       lowest = detection.confidence
     }
   }
+  const variety = assessment.variety
   return {
     defect_rate: assessment.defect_rate,
     counts: assessment.counts,
     highest_confidence: highest,
     lowest_confidence: lowest,
+    // A headline is only sent when there is a variety to report; an empty mix
+    // would fail the server's class validation.
+    variety:
+      variety && variety.top_class && variety.grains > 0
+        ? {
+            top_class: variety.top_class,
+            top_share: variety.top_share,
+            grains: variety.grains,
+          }
+        : null,
   }
 }
 
@@ -95,11 +106,15 @@ function contextKey(context: AssessmentAdviceContext): string {
     .sort()
     .map((key) => `${key}:${context.counts[key]}`)
     .join(',')
+  const variety = context.variety
+    ? `${context.variety.top_class}:${context.variety.top_share}:${context.variety.grains}`
+    : ''
   return [
     context.defect_rate,
     counts,
     context.highest_confidence ?? '',
     context.lowest_confidence ?? '',
+    variety,
   ].join('|')
 }
 

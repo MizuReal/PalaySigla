@@ -8,12 +8,17 @@ from app.api.assessment import get_assessment_advisor
 from app.core.auth import get_current_user
 from app.core.config import Settings
 from app.main import create_app
-from app.models.assessment import AssessmentAdviceContext, AssessmentAdviceRequest
+from app.models.assessment import (
+    AdviceVarietyContext,
+    AssessmentAdviceContext,
+    AssessmentAdviceRequest,
+)
 from app.models.chat import ChatTurn
 from app.services.assessment_advice import (
     ADVICE_OFF_TOPIC_REPLY,
     OPENING_INSTRUCTION,
     AssessmentAdvisor,
+    build_context_block,
 )
 from tests.assessment_fixtures import FakeDetector
 from tests.scan_fixtures import FakeDigitClassifier
@@ -68,7 +73,7 @@ async def test_opening_analysis_grounds_the_prompt_in_the_scan():
     assert "Coverage definition" in system_prompt
     assert "amag (mold)" in system_prompt
     assert "written in Tagalog" in system_prompt
-    assert "market grade, variety" in system_prompt
+    assert "market grade and variety" in system_prompt
     assert seen["payload"]["messages"][-1] == {
         "role": "user",
         "content": OPENING_INSTRUCTION,
@@ -291,3 +296,28 @@ def test_advice_api_rejects_unknown_class_keys(client):
     )
 
     assert response.status_code == 422
+
+
+def test_context_block_quotes_the_variety_mix_when_present() -> None:
+    context = AssessmentAdviceContext(
+        defect_rate=0.002,
+        counts={"mold_discoloration": 1},
+        variety=AdviceVarietyContext(top_class="RC222", top_share=0.75, grains=8),
+    )
+
+    block = build_context_block(context, Settings(_env_file=None))
+
+    assert "mostly RC 222 at 75.00% of 8 counted grains" in block
+    assert "market grade is not produced by this model." in block
+
+
+def test_context_block_reports_variety_missing_when_absent() -> None:
+    block = build_context_block(CONTEXT, Settings(_env_file=None))
+
+    assert "Variety: not produced by this model." in block
+    assert "market grade and variety are not produced by this model." in block
+
+
+def test_variety_context_rejects_an_unknown_class() -> None:
+    with pytest.raises(ValidationError):
+        AdviceVarietyContext(top_class="RC999", top_share=0.5, grains=3)

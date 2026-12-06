@@ -76,6 +76,17 @@ class Settings(BaseSettings):
     assess_advice_rate_limit_max_requests: int = 6
     assess_advice_rate_limit_window_seconds: int = 60
 
+    # Variety detector: a five-class YOLO11 ONNX artifact, tiled at VARIETY_IMGSZ.
+    # Optional by design: an empty path disables the output instead of failing the
+    # boot, so the defect path keeps serving until the artifact is deployed.
+    variety_model_path: str = ""
+    variety_model_sha256: str = ""
+    variety_imgsz: int = Field(default=1024, ge=320, le=1920)
+    variety_confidence_threshold: float = Field(default=0.25, ge=0.0, le=1.0)
+    variety_iou_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
+    variety_tile_overlap: float = Field(default=0.15, ge=0.0, le=0.5)
+    variety_inference_max_workers: int = Field(default=1, ge=1, le=4)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

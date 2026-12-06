@@ -13,8 +13,8 @@ from app.ml.detection.constants import (
     SEVERITY_LOW_MAX,
     SEVERITY_MODERATE_MAX,
     SEVERITY_NONE_MAX,
-    UNAVAILABLE_OUTPUTS,
 )
+from app.ml.variety.constants import CLASS_LABELS as VARIETY_LABELS
 from app.models.assessment import (
     AdviceLanguage,
     AssessmentAdviceContext,
@@ -58,7 +58,7 @@ RULES:
 3. Be warm and practical, like a knowledgeable kababayan. Use short sentences and short paragraphs. Never use emojis.
 4. Use plain, farmer-friendly language. Explain technical terms in parentheses. Common terms you may use: amag (mold), suob (musty smell), bukbok (weevil), basang palay (wet paddy), pagpapatuyo (drying), imbakan (storage), bodega or kamalig (warehouse), pahanginan (aeration), sako (sack), halumigmig (moisture), peste (pest).
 5. Ground every claim in the assessment data above. Coverage is the share of the PHOTO inside flagged areas, not the share of grains affected. Never say a percentage of grains is moldy. If the result needs review, say the photo is low-confidence and recommend a retake before making decisions.
-6. The detector only reports the defect classes listed above and a quality status. Never invent a market grade, variety, moisture reading, or laboratory result. Never promise food safety; for mold, say not to eat moldy grain and advise consulting MAO/DA/PhilRice for confirmation.
+6. The detectors report the defect classes above and, when the data includes it, the variety mix. Quote variety only as the share of counted grains given above. Never treat it as a purity, germination, or seed-certification result. Never invent a market grade, a variety that is not in the data, a moisture reading, or a laboratory result. Never promise food safety; for mold, say not to eat moldy grain and advise consulting MAO/DA/PhilRice for confirmation.
 7. For prevention, give practical steps about drying to safe moisture (commonly around 14% for storage, verify with a moisture meter), cleaning and sorting, dry storage, ventilation, sacks and pallets, and pest control. Do not give exact pesticide or chemical dosage instructions.
 8. Do not guarantee prices or tell the farmer to sell at a specific grade.
 9. Plain text only: never use markdown or formatting markers. No asterisks or bold, no italics, no headings, no backticks, no links, no underscores used for emphasis. Use plain line breaks and numbered lines like 1. 2. 3. when steps make sense.
@@ -92,6 +92,26 @@ def _needs_review(context: AssessmentAdviceContext, threshold: float) -> bool:
     return context.lowest_confidence is not None and context.lowest_confidence < threshold
 
 
+def _variety_lines(context: AssessmentAdviceContext) -> list[str]:
+    if context.variety is None:
+        return [
+            "- Variety: not produced by this model.",
+            "- Model limitations: market grade and variety are not produced by this model.",
+        ]
+    label = VARIETY_LABELS.get(context.variety.top_class, context.variety.top_class)
+    return [
+        (
+            f"- Variety: mostly {label} at {_format_percent(context.variety.top_share)} "
+            f"of {context.variety.grains} counted grains"
+        ),
+        (
+            "- Variety basis: individual grains counted on this one photo by a prototype "
+            "classifier. It is an estimate, not a purity or seed-certification result."
+        ),
+        "- Model limitations: market grade is not produced by this model.",
+    ]
+
+
 def build_context_block(context: AssessmentAdviceContext, settings: Settings) -> str:
     severity = classify_severity(context.defect_rate)
     quality = QUALITY_BY_SEVERITY[severity]
@@ -110,7 +130,6 @@ def build_context_block(context: AssessmentAdviceContext, settings: Settings) ->
         ),
         f"high above {_format_percent(SEVERITY_MODERATE_MAX)}",
     )
-    limits = ", ".join(UNAVAILABLE_OUTPUTS)
     return "\n".join(
         [
             f"- Quality status: {quality}",
@@ -124,7 +143,7 @@ def build_context_block(context: AssessmentAdviceContext, settings: Settings) ->
             f"- Detected classes: {_counts_line(context.counts)}",
             f"- Detection confidence: {_confidence_line(context, threshold)}",
             f"- Needs review: {'yes' if review else 'no'}",
-            f"- Model limitations: {limits} are not available from this model.",
+            *_variety_lines(context),
             (
                 "- Coverage definition: share of the photo inside flagged areas, "
                 "not the share of grains affected."

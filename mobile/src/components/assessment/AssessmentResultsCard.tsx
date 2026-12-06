@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Button from '../Button'
 import DetectionOverlay from './DetectionOverlay'
+import VarietySection from './VarietySection'
 import type {
   AssessmentData,
   AssessmentQuality,
@@ -152,6 +153,8 @@ function AssessmentResultsCard({
           {severityLine(data.severity, data.severity_bands)}
         </Text>
       </View>
+
+      {data.variety ? <VarietySection variety={data.variety} /> : null}
 
       {adviceSection}
 

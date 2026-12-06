@@ -16,8 +16,10 @@ from app.core.config import get_settings
 from app.ml.detection.detector import DefectDetector, OnnxDetector
 from app.ml.scan.digits import DigitClassifier, OnnxDigitClassifier
 from app.ml.scan.spec import load_scan_sheet_spec
+from app.ml.variety.detector import OnnxVarietyDetector, VarietyDetector
 from app.services.assessment import AssessmentService
 from app.services.scan import ScanService
+from app.services.variety import VarietyService
 
 
 class HealthResponse(BaseModel):
@@ -48,6 +50,7 @@ def _error_payload(status_code: int, detail: object) -> dict:
 def create_app(
     scan_engine: DigitClassifier | None = None,
     detector: DefectDetector | None = None,
+    variety_detector: VarietyDetector | None = None,
 ) -> FastAPI:
     settings = get_settings()
 
@@ -83,16 +86,41 @@ def create_app(
             )
         )
         assess_executor = ThreadPoolExecutor(max_workers=settings.assess_inference_max_workers)
+        variety_impl = variety_detector
+        if variety_impl is None and settings.variety_model_path:
+            variety_impl = OnnxVarietyDetector(
+                settings.variety_model_path,
+                settings.variety_model_sha256,
+                settings.variety_imgsz,
+                settings.variety_tile_overlap,
+            )
+        variety_executor = (
+            ThreadPoolExecutor(max_workers=settings.variety_inference_max_workers)
+            if variety_impl is not None
+            else None
+        )
+        variety_service = (
+            VarietyService(
+                detector=variety_impl,
+                executor=variety_executor,
+                settings=settings,
+            )
+            if variety_impl is not None and variety_executor is not None
+            else None
+        )
         app.state.assessment_service = AssessmentService(
             detector=defect_detector,
             executor=assess_executor,
             settings=settings,
+            variety=variety_service,
         )
         try:
             yield
         finally:
             executor.shutdown(wait=False)
             assess_executor.shutdown(wait=False)
+            if variety_executor is not None:
+                variety_executor.shutdown(wait=False)
 
     app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 

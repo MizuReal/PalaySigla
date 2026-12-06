@@ -22,6 +22,7 @@ const PAYLOAD: AssessmentAdviceRequest = {
     counts: { mold_discoloration: 2 },
     highest_confidence: 0.82,
     lowest_confidence: 0.64,
+  variety: null,
   },
   messages: [{ role: 'user', content: 'Bakit?' }],
   language: 'english',
@@ -137,3 +138,4 @@ describe('sendAssessmentAdvice', () => {
     )
   })
 })
+

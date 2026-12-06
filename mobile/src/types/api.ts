@@ -78,6 +78,30 @@ export interface DefectDetection {
   needs_review: boolean
 }
 
+/** One variety's share of the grains counted on a photo. */
+export interface VarietyShare {
+  class_key: string
+  label: string
+  count: number
+  /** Share of all counted grains, 0-1. */
+  share: number
+  mean_confidence: number
+}
+
+/** Per-grain variety mix, with the capture gates behind it. */
+export interface VarietyComposition {
+  top_class: string | null
+  top_label: string | null
+  top_share: number
+  grains: number
+  tiles: number
+  counts: Record<string, number>
+  shares: VarietyShare[]
+  coverage: number
+  needs_review: boolean
+  review_reasons: string[]
+}
+
 export interface AssessmentData {
   available_outputs: string[]
   unavailable_outputs: string[]
@@ -87,6 +111,8 @@ export interface AssessmentData {
   severity: AssessmentSeverity
   severity_bands: SeverityBands
   quality_status: AssessmentQuality
+  /** Null when the server has no variety model configured. */
+  variety: VarietyComposition | null
   needs_review: boolean
   review_confidence_threshold: number
   inference_ms: number
@@ -97,12 +123,20 @@ export type AssessmentResponse = ApiEnvelope<AssessmentData>
 
 export type AssessmentAdviceLanguage = 'english' | 'tagalog'
 
+/** The variety headline the advice endpoint accepts; omitted when unavailable. */
+export interface AdviceVarietyContext {
+  top_class: string
+  top_share: number
+  grains: number
+}
+
 /** The compact measurements the advice endpoint accepts; the backend derives the verdict. */
 export interface AssessmentAdviceContext {
   defect_rate: number
   counts: Record<string, number>
   highest_confidence: number | null
   lowest_confidence: number | null
+  variety: AdviceVarietyContext | null
 }
 
 export interface AssessmentAdviceRequest {
