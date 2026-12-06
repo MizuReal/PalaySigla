@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
     python -m machine_learning.cli audit
-    python -m machine_learning.cli train
+    python -m machine_learning.cli train [--resume]
     python -m machine_learning.cli evaluate --review
     python -m machine_learning.cli export
 """
@@ -30,7 +30,7 @@ from machine_learning.evaluate import (
     evaluate,
 )
 from machine_learning.export import DEFAULT_OPSET, ExportError, run_export
-from machine_learning.train import TrainingError, train
+from machine_learning.train import TrainingError, resume_training, train
 
 EXIT_FAILURE = 1
 EXIT_SUCCESS = 0
@@ -49,6 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
     train_parser = subparsers.add_parser("train", help="Train the detector.")
     train_parser.add_argument(
         "--force", action="store_true", help="Train even when the audit reports problems."
+    )
+    train_parser.add_argument(
+        "--resume", action="store_true", help="Continue the run from its last checkpoint."
     )
 
     evaluate_parser = subparsers.add_parser(
@@ -85,7 +88,7 @@ def run_command(args: argparse.Namespace, config: RunConfig) -> int:
         return EXIT_FAILURE if audit.has_problems else EXIT_SUCCESS
 
     if args.command == "train":
-        summary = train(config, force=args.force)
+        summary = resume_training(config) if args.resume else train(config, force=args.force)
         print(json.dumps(summary, indent=2))
         return EXIT_SUCCESS
 

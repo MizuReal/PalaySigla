@@ -15,6 +15,7 @@ API image, and the backend only ever loads the exported ONNX artifact.
 | `export.py` | ONNX export, input-shape assertion, SHA-256, `.pt` parity check |
 | `cli.py` | `python -m machine_learning.cli audit\|train\|evaluate\|export` |
 | `configs/train.yaml` | The recipe: 1280 px input, YOLO11-S, camera-simulation augmentation |
+| `kaggle/` | Import-ready mold notebook and the platform runbook |
 | `palay_variety/` | Separate variety pipeline (5 grain classes, 1024 px) — see `palay_variety/README.md` |
 
 ## Setup
@@ -37,7 +38,9 @@ contain `data.yaml` plus `train/`, `valid/`, `test/` each with `images/` and
 python -m machine_learning.cli audit
 
 # 2. Train (refuses to start if the audit reports blocking problems).
+#    Resume after a session timeout with --resume.
 python -m machine_learning.cli train
+python -m machine_learning.cli train --resume
 
 # 3. Score the locked test split, and render predictions for a visual review.
 python -m machine_learning.cli evaluate --review
@@ -88,14 +91,12 @@ python -m machine_learning.palay_variety.cli train
 
 ## Kaggle
 
-Upload the export as a private Kaggle Dataset, enable GPU + Internet, then run
-from a checkout of this repository (add the repo root to `sys.path`, or
-`%cd` into it) and override the paths in `configs/train.yaml`:
-
-```yaml
-dataset_root: /kaggle/input/palay-mold
-output_dir: /kaggle/working/runs
-```
+Import `machine_learning/kaggle/mold.ipynb`; the platform runbook is in
+`machine_learning/kaggle/README.md`. Upload the Roboflow YOLO11 export (or the
+box-converted fixed copy) as a private Kaggle Dataset, enable GPU + Internet,
+and attach it as Input. The notebook writes a runtime config with absolute
+paths and a 10.5 h guard, runs the audit and a smoke epoch, then
+trains/evaluates/exports and bundles the artifacts.
 
 `/kaggle/working` is wiped when the session ends: download `best.pt`,
 `best.onnx`, and the run summary before closing the tab.
