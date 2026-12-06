@@ -80,7 +80,7 @@ Import `machine_learning/palay_molds_defects/kaggle/mold.ipynb`; the platform
 runbook is in `machine_learning/palay_molds_defects/kaggle/README.md`. Upload
 the box-converted fixed export as a private Kaggle Dataset, enable GPU +
 Internet, and attach it as Input. The notebook writes a runtime config with
-absolute paths and a 10.5 h guard, runs the audit and a smoke epoch, then
+absolute paths, runs the audit and a smoke epoch, then
 trains/evaluates/exports and bundles the artifacts.
 
 `/kaggle/working` is wiped when the session ends: download `best.pt`,

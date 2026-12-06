@@ -5,7 +5,8 @@ retired on 15 September 2026), a session lasts **12 hours**, the weekly quota is
 **about 30 GPU hours**, `/kaggle/working` holds **20 GB** and survives only if
 the version is saved, and the machine has **4 vCPU / 29 GB RAM**.
 
-A full 10.5 h run costs one 10.5 h slice of the weekly quota.
+A 150-epoch run is expected to finish inside one session; the smoke cell
+measures the actual epoch time.
 
 ## 1. Upload the dataset
 
@@ -39,18 +40,20 @@ does not, the notebook's dataset cell raises with the paths it checked.
 | 3 | clone the repo (or `git pull` an existing clone), print the commit | seconds |
 | 4 | find the dataset, assert the 5-class contract, count tiles per split | seconds |
 | 5 | shared helpers (`run_cli`, `read_json`) | seconds |
-| 6 | write `/kaggle/working/variety.kaggle.yaml` (absolute paths, `device 0`, `time 10.5`) | seconds |
+| 6 | write `/kaggle/working/variety.kaggle.yaml` (absolute paths, `device 0`) | seconds |
 | 7 | audit — blocks on duplicates, empty classes, grains under 16 px | ~1 min |
 | 8 | smoke run: 1 epoch on 25 % of train, separate output dir | ~5 min |
-| 9 | **full training run** (resumes if interrupted) | up to 10.5 h |
+| 9 | **full training run** (resumes if interrupted) | up to 150 epochs; smoke cell measures it |
 | 10 | evaluate on `test`, per-class table + confusion matrix + review images | ~5 min |
 | 11 | composition error per source photo | ~5 min |
 | 12 | export ONNX, hash, parity | ~3 min |
 | 13 | bundle `/kaggle/working/artifacts` into `variety-artifacts.zip` | seconds |
 
-The smoke run is the epoch-time probe: if cell 8 reports an epoch time that
-would not fit the 10.5 h budget, lower `epochs` in the config cell before
-running cell 9.
+The smoke run is the epoch-time probe: use it to confirm that 150 epochs fit
+inside the 12 h session. If they do not, lower `epochs` in the config cell or
+resume across sessions. Do not set `train.time`: Ultralytics treats it as a
+wall-clock budget, overrides `epochs`, and recalculates the LR schedule after
+every epoch.
 
 ## 5. Survive a dead session
 
@@ -77,7 +80,7 @@ The zip contains `best.onnx` (the deployable graph), `best.pt`,
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `torch.cuda.OutOfMemoryError` | batch 16 does not fit | config cell: `recipe["train"]["batch"] = 8`, re-run cells 6–9 with a fresh `run_name` |
+| `torch.cuda.OutOfMemoryError` | batch 16 does not fit | config cell: `recipe["train"]["batch"] = 8`, re-run the config and training cells with a fresh `run_name` |
 | `No variety dataset under /kaggle/input` | dataset not attached, or a re-export changed class names | attach the dataset; check `data.yaml` names match the five-variety contract |
 | `FileNotFoundError: yolo11s.pt` | Internet off | Settings → Internet **On**, restart the session |
 | pip resolves slowly / version clash | Kaggle image already ships torch | the install line only adds `ultralytics`, `onnx`, `onnxruntime`; do not install `torch` |

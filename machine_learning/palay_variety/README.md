@@ -71,7 +71,7 @@ Every command writes its record into `output_dir/run_name/`:
 |---|---|---|
 | model | `yolo11s.pt` | same architecture and ONNX contract as the shipped mould detector |
 | imgsz | 1024 | native tile size; 640 throws away 60 % of each grain |
-| epochs / patience | 150 / 30 | fits one guarded Kaggle session |
+| epochs / patience | 150 / 30 | fits one Kaggle session |
 | batch | 16 | T4 16 GB with AMP; 8 if the card runs out |
 | mosaic / close_mosaic | 1.0 / 20 | grains from several tiles per step, disabled for the last 20 epochs |
 | degrees, translate, scale, shear | 15, 0.10, 0.20, 10 | camera variation, not image filters |

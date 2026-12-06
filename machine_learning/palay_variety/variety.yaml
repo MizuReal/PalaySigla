@@ -3,9 +3,9 @@
 # One box per fully visible grain, variety as the class. The capture, tiling,
 # and serving contract is palay_detection_prototyping/VARIETY.md.
 #
-# Session limits are deliberately absent: a 12 h Kaggle cap, the device index,
-# and the time guard belong to the runtime override the notebook writes, so this
-# recipe stays identical on a workstation and on Kaggle.
+# Session limits are deliberately absent: the 12 h Kaggle cap and the device
+# index belong to the runtime override the notebook writes, so this recipe
+# stays identical on a workstation and on Kaggle.
 #
 # Paths resolve against the repository root; override with absolute paths on
 # Kaggle (/kaggle/input/... and /kaggle/working/...).
