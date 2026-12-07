@@ -18,6 +18,7 @@ Kaggle assets in a dedicated package.
 | `export.py` | ONNX export, input-shape assertion, SHA-256, `.pt` parity |
 | `palay_molds_defects/` | Defect/mold pipeline (one class, 1280 px) — see its README |
 | `palay_variety/` | Variety pipeline (five classes, 1024 px) — see its README |
+| `palay_sensor_fusion/` | Sample-level sensor + image fusion — see its README |
 
 ## Setup
 
@@ -44,6 +45,12 @@ python -m machine_learning.palay_variety.cli train --resume
 python -m machine_learning.palay_variety.cli evaluate --review
 python -m machine_learning.palay_variety.cli composition
 python -m machine_learning.palay_variety.cli export
+
+# Sensor fusion (image aggregate features + hardware readings)
+python -m machine_learning.palay_sensor_fusion.cli audit
+python -m machine_learning.palay_sensor_fusion.cli train
+python -m machine_learning.palay_sensor_fusion.cli evaluate --split valid
+python -m machine_learning.palay_sensor_fusion.cli export
 ```
 
 ## What the audit reports

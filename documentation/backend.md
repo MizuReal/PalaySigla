@@ -160,6 +160,10 @@ still runs.
 | `VARIETY_IOU_THRESHOLD` | `0.45` | NMS overlap threshold, applied per tile and across seams |
 | `VARIETY_TILE_OVERLAP` | `0.15` | Overlap between tiles; grains on a seam must be seen whole |
 | `VARIETY_INFERENCE_MAX_WORKERS` | `1` | Bounded thread pool for tiled inference |
+| `SENSOR_FUSION_MODEL_PATH` | *(empty)* | Path to the sensor-fusion `fusion.onnx`; empty disables the multimodal endpoint |
+| `SENSOR_FUSION_MODEL_SHA256` | *(empty)* | Artifact hash checked at startup when set |
+| `SENSOR_FUSION_FEATURE_SPEC_PATH` | *(empty)* | Ordered feature and class spec written by `export` |
+| `SENSOR_FUSION_REVIEW_THRESHOLD` | `0.55` | Top-class confidence below which the fusion result sets `needs_review` |
 
 ## Structure
 
@@ -184,6 +188,9 @@ app/
 │       ├── constants.py Class keys, stretch-resize/scale constants, severity bands
 │       ├── postprocess.py Raw output decode (xywh→xyxy), per-class NMS
 │       └── detector.py  DefectDetector protocol + OnnxDetector (hash check, shape validation)
+│   └── sensor/
+│       ├── constants.py Sensor feature order, ranges, class contract
+│       └── model.py     OnnxSensorFusion loader + probability decoding
 ├── api/
 │   ├── geocode.py       /api/geocode/search, /api/geocode/reverse
 │   ├── chat.py          POST /api/chat (auth + per-IP rate limited)
@@ -193,7 +200,8 @@ app/
     ├── geocode.py       Pydantic response models
     ├── chat.py          ChatTurn / ChatRequest / ChatReply / ChatResponse
     ├── scan.py          ScanDigit / ScanFieldResult / ScanData / ScanOcrResponse
-    └── assessment.py    DefectDetection / AssessmentData / AssessmentResponse
+    ├── assessment.py    DefectDetection / AssessmentData / AssessmentResponse
+    └── sensor.py        SensorReadings / SensorPredictionPayload
 scripts/
 ├── build_scan_spec.py   Generates the shared sheet spec JSON
 └── train_digit_model.py Dev-only MNIST training + ONNX export

@@ -1,0 +1,18 @@
+# PalaySigla sensor-fusion recipe.
+#
+# The dataset is a sample-level CSV plus one image per sample. Paths resolve
+# against the repository root; override with absolute paths on a training host.
+#
+# Feature order and ranges live in schema.py and are written to feature_spec.json
+# beside every run. Do not edit the exported spec to change feature meaning.
+
+dataset_root: machine_learning/datasets/sensor_fusion
+output_dir: machine_learning/runs
+run_name: sensor-fusion-v1
+target: variety_label
+
+train:
+  n_estimators: 300
+  max_depth: 12
+  min_samples_leaf: 2
+  random_state: 42

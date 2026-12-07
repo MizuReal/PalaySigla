@@ -1,0 +1,10 @@
+sensor,channel,reference_value,reference_unit,measured_value,measured_unit,replicate,calibrated_at,operator,notes
+load_cell,mass,0.0,g,0.0,g,1,2026-12-01T00:00:00Z,,tare
+load_cell,mass,100.0,g,100.0,g,1,2026-12-01T00:00:00Z,,calibration weight
+moisture,moisture_pct,12.0,% w.b.,12.0,% w.b.,1,2026-12-01T00:00:00Z,,oven-dry reference
+moisture,moisture_pct,16.0,% w.b.,16.0,% w.b.,1,2026-12-01T00:00:00Z,,oven-dry reference
+moisture,moisture_pct,20.0,% w.b.,20.0,% w.b.,1,2026-12-01T00:00:00Z,,oven-dry reference
+color,color_l,100.0,L*,100.0,L*,1,2026-12-01T00:00:00Z,,white reference
+color,color_l,0.0,L*,0.0,L*,1,2026-12-01T00:00:00Z,,black reference
+gas,gas_index,0.0,index,0.0,index,1,2026-12-01T00:00:00Z,,clean air baseline
+caliper,length_mm,7.0,mm,7.0,mm,1,2026-12-01T00:00:00Z,,gauge pin

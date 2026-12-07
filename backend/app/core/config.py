@@ -87,6 +87,13 @@ class Settings(BaseSettings):
     variety_tile_overlap: float = Field(default=0.15, ge=0.0, le=0.5)
     variety_inference_max_workers: int = Field(default=1, ge=1, le=4)
 
+    # Sensor fusion: optional sample-level multimodal head. An empty path keeps
+    # the endpoint disabled; the image pipelines continue to serve.
+    sensor_fusion_model_path: str = ""
+    sensor_fusion_model_sha256: str = ""
+    sensor_fusion_feature_spec_path: str = ""
+    sensor_fusion_review_threshold: float = Field(default=0.55, ge=0.0, le=1.0)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
