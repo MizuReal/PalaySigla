@@ -16,6 +16,8 @@ Kaggle assets in a dedicated package.
 | `metrics.py` | Final metrics read from Ultralytics `results.csv` |
 | `review.py` | Annotated prediction images for a visual false-positive audit |
 | `export.py` | ONNX export, input-shape assertion, SHA-256, `.pt` parity |
+| `datasets/` | Unzipped training data — `variety/`, `molds/`, `sensor_fusion/` (gitignored) |
+| `runs/` | Training output per `output_dir`/`run_name` — checkpoints, metrics, artifact bundles (gitignored) |
 | `palay_molds_defects/` | Defect/mold pipeline (one class, 1280 px) — see its README |
 | `palay_variety/` | Variety pipeline (five classes, 1024 px) — see its README |
 | `palay_sensor_fusion/` | Sample-level sensor + image fusion — see its README |

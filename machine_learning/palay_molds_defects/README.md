@@ -46,7 +46,7 @@ python3 -m venv .venv-ml && . .venv-ml/bin/activate
 pip install -r machine_learning/requirements.txt
 ```
 
-Put the unzipped Roboflow export at `backend/datasets/molds/` (or point
+Put the unzipped Roboflow export at `machine_learning/datasets/molds/` (or point
 `dataset_root` in `molds.yaml` at wherever it lives). The export must contain
 `data.yaml` plus `train/`, `valid/`, `test/`, each with `images/` and `labels/`.
 

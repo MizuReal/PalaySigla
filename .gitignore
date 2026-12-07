@@ -1,9 +1,7 @@
 # Datasets and training artifacts never enter git: the Roboflow export alone is
 # ~1 GB, and model weights are referenced by path + SHA-256 instead.
 datasets/
-backend/datasets/
 machine_learning/runs/
-machine_learning/datasets/
 *.onnx
 *.pt
 

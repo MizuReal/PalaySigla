@@ -10,7 +10,7 @@
 # Paths resolve against the repository root; override with absolute paths on
 # Kaggle (/kaggle/input/... and /kaggle/working/...).
 
-dataset_root: backend/datasets/variety   # unzipped Roboflow "YOLOv11" export (contains data.yaml)
+dataset_root: machine_learning/datasets/variety   # unzipped Roboflow "YOLOv11" export (contains data.yaml)
 output_dir: machine_learning/runs
 run_name: yolo11s-variety-1024
 
