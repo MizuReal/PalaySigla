@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.config import DEFAULT_OCR_TEMPLATES_SUBDIR
 from app.ml.scan.spec import (
     GRAIN_LENGTH_KEY,
     GRAIN_WIDTH_KEY,
@@ -13,7 +14,7 @@ from app.ml.scan.spec import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATES_DIR = REPO_ROOT / "ocr_templates"
+TEMPLATES_DIR = REPO_ROOT / DEFAULT_OCR_TEMPLATES_SUBDIR
 EXPECTED_FIELD_KEYS = {
     GRAIN_LENGTH_KEY,
     GRAIN_WIDTH_KEY,

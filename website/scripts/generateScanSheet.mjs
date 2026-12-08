@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { buildScanSheetPdf, loadScanSheetSpec } from './scanSheetPdf.mjs'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
-const specPath = resolve(scriptDir, '../../ocr_templates/scan-sheet-v1.json')
+const specPath = resolve(scriptDir, '../../OCR/ocr_templates/scan-sheet-v1.json')
 const outputPath = resolve(scriptDir, '../public/palaysigla-scan-sheet.pdf')
 
 const spec = loadScanSheetSpec(specPath)

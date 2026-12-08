@@ -1,0 +1,7 @@
+# Dev-only: the scripts under OCR/scripts/ (never shipped to the backend image).
+# Install into backend/.venv, or any venv with access to backend/app.
+torch>=2.4
+torchvision>=0.19
+onnx>=1.16
+# torch.onnx.export routes through the dynamo exporter, which imports onnxscript.
+onnxscript>=0.3

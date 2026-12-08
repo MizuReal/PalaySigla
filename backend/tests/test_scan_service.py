@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from fastapi import HTTPException
 
-from app.core.config import Settings
+from app.core.config import DEFAULT_OCR_TEMPLATES_SUBDIR, Settings
 from app.ml.scan.spec import load_scan_sheet_spec
 from app.services.scan import ScanService
 from tests.scan_fixtures import (
@@ -16,7 +16,7 @@ from tests.scan_fixtures import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATES_DIR = REPO_ROOT / "ocr_templates"
+TEMPLATES_DIR = REPO_ROOT / DEFAULT_OCR_TEMPLATES_SUBDIR
 
 EXPECTED_VALUES = {
     "grain_length": 7.12,

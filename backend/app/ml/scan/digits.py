@@ -181,7 +181,7 @@ class OnnxDigitClassifier:
         if path is None or not path.is_file():
             raise ScanModelError(
                 "SCAN_DIGIT_MODEL_PATH is not set or the model file is missing. "
-                "Train it with scripts/train_digit_model.py or ship the artifact."
+                "Train it with OCR/scripts/train_digit_model.py or ship the artifact."
             )
         if sha256:
             digest = hashlib.sha256(path.read_bytes()).hexdigest()

@@ -524,7 +524,7 @@ server-side JWT check), with mobile-specific presentation:
 
 The **Scan** tab turns a photographed paper form into the six measurements.
 Backed by `services/scan.ts`, `hooks/useScanCapture.ts`, and the backend's
-`POST /api/scan/ocr` (`ocr_templates/scan-sheet-v1.json` is the shared
+`POST /api/scan/ocr` (`OCR/ocr_templates/scan-sheet-v1.json` is the shared
 geometry):
 
 - **Instructions + print.** `ScanCapturePanel` states the three steps (print

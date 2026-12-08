@@ -192,7 +192,7 @@ Error responses:
 
 The printable sheet itself is not an API asset: the website renders
 `website/public/palaysigla-scan-sheet.pdf` at build time from
-`ocr_templates/scan-sheet-v1.json` (four A6 cards per A4 page), the same spec
+`OCR/ocr_templates/scan-sheet-v1.json` (four A6 cards per A4 page), the same spec
 the backend loads for cropping.
 
 ### `POST /api/assessments/image`

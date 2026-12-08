@@ -10,9 +10,9 @@ The JSON this writes is the single source of truth for the whole OCR feature:
 Cards are A6 (105 x 148.5 mm) so exactly four fit on one A4 page (2 x 2); the
 farmer prints once, cuts a card, and each scan costs a quarter sheet.
 
-Run this from the backend directory whenever the card layout changes:
+Run this from the repository root whenever the card layout changes:
 
-    .venv/bin/python scripts/build_scan_spec.py
+    backend/.venv/bin/python OCR/scripts/build_scan_spec.py
 
 The output is committed; both consumers read it verbatim, so there is no
 layout math to keep in sync across languages.
@@ -147,7 +147,7 @@ def build_spec() -> dict[str, Any]:
 
 def main() -> None:
     repo_root = Path(__file__).resolve().parents[2]
-    output_path = repo_root / "ocr_templates" / SCAN_SPEC_FILENAME
+    output_path = repo_root / "OCR" / "ocr_templates" / SCAN_SPEC_FILENAME
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(build_spec(), indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {output_path}")

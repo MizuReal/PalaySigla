@@ -3,8 +3,8 @@
 The production backend never trains; it loads the exported artifact through
 ``SCAN_DIGIT_MODEL_PATH`` at boot. Requires the training extras:
 
-    .venv/bin/pip install -r requirements-dev.txt
-    .venv/bin/python scripts/train_digit_model.py --output models/scan_digit.onnx
+    backend/.venv/bin/pip install -r OCR/requirements-dev.txt
+    backend/.venv/bin/python OCR/scripts/train_digit_model.py --output backend/models/scan_digit.onnx
 
 The script prints the artifact's SHA-256 so it can be recorded in
 ``SCAN_DIGIT_MODEL_SHA256`` for the startup integrity check.
@@ -17,9 +17,9 @@ import hashlib
 import sys
 from pathlib import Path
 
-# The script runs as a file (`python scripts/...`), so the backend root must be
-# on sys.path before the `app` package can be imported.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# The script runs as a file (`python OCR/scripts/...`), so the backend package
+# root must be on sys.path before `app.ml.scan.spec` can be imported.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 
 import torch
 from torch import nn
@@ -143,6 +143,8 @@ def main() -> None:
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     dummy = torch.zeros(1, 1, DIGIT_INPUT_SIZE, DIGIT_INPUT_SIZE)
+    # One self-contained file: the backend verifies the artifact's SHA-256 at
+    # boot, so weights parked in a sibling .data file would escape that check.
     torch.onnx.export(
         model,
         dummy,
@@ -151,6 +153,7 @@ def main() -> None:
         output_names=["logits"],
         dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}},
         opset_version=ONNX_OPSET,
+        external_data=False,
     )
     digest = hashlib.sha256(output_path.read_bytes()).hexdigest()
     print(f"wrote {output_path}")

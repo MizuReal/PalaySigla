@@ -64,7 +64,7 @@ also implemented (see `documentation/architecture.md`).
 website/          React web app
 backend/          FastAPI app (deployed on Render)
 schemas/          Supabase SQL migrations + seed scripts
-ocr_templates/    Shared scan-sheet spec (website PDF + backend OCR geometry)
+OCR/              OCR assets: sheet spec (website PDF + backend OCR geometry), digit-model tooling
 mobile/           React Native app (Expo)
 documentation/    Architecture, API, Supabase, and per-app docs
 render.yaml       Render blueprint for the backend service
@@ -87,7 +87,7 @@ DESIGN.md         Design system
    Geocoding works out of the box; for the assistant, fill
    `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `GROQ_CHATBOT_API_KEY`
    in `backend/.env`. For scanning, train the digit model once
-   (`.venv/bin/python scripts/train_digit_model.py --output models/scan_digit.onnx`)
+   (`backend/.venv/bin/python OCR/scripts/train_digit_model.py --output backend/models/scan_digit.onnx`)
    and set `SCAN_DIGIT_MODEL_PATH` (see `documentation/backend.md`, which also
    covers the Render deployment).
 3. **Website** — `cd website`, `npm install`, copy `.env.example` to `.env`

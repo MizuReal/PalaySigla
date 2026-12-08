@@ -1,6 +1,6 @@
 """Scan-card template spec.
 
-Loads ``ocr_templates/scan-sheet-v1.json`` — the shared contract between the
+Loads ``OCR/ocr_templates/scan-sheet-v1.json`` — the shared contract between the
 printable PDF (rendered by the website) and this recognizer. Every geometric
 value is normalized to the card (``[x, y, w, h]`` with a top-left origin), so
 the same numbers drive PDF points and canonical pixels. The spec also carries
@@ -21,7 +21,7 @@ SCAN_SPEC_FILENAME = "scan-sheet-v1.json"
 # keeps a 7.5 mm digit cell around 114 px — more than any model input needs.
 CANONICAL_WIDTH_PX = 1600
 
-# Digit-cell preprocessing constants (must match scripts/train_digit_model.py).
+# Digit-cell preprocessing constants (must match OCR/scripts/train_digit_model.py).
 DIGIT_INPUT_SIZE = 28
 DIGIT_CONTENT_SIZE = 20
 BLANK_INK_RATIO = 0.02

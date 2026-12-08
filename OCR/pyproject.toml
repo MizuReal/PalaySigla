@@ -1,0 +1,15 @@
+# Tooling config only; this is not an installable distribution.
+# Matches backend/pyproject.toml and machine_learning/pyproject.toml so every
+# Python tree formats identically.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+# The scripts import the backend package (app.ml.scan.spec) for the shared
+# preprocessing constants, so it belongs in the first-party block.
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.black]
+line-length = 100

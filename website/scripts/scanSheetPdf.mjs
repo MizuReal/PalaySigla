@@ -1,5 +1,5 @@
 // Renders the PalaySigla scan-card PDF from the shared template spec.
-// The spec (ocr_templates/scan-sheet-v1.json) is the single source of truth:
+// The spec (OCR/ocr_templates/scan-sheet-v1.json) is the single source of truth:
 // the backend loads the same file to find the card's corner markers and crop
 // every digit cell, so print geometry and recognition geometry can never
 // drift apart. Four A6 cards tile each A4 page; the farmer cuts one card per

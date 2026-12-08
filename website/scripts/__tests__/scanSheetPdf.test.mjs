@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { buildScanSheetPdf, loadScanSheetSpec } from '../scanSheetPdf.mjs'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
-const SPEC_PATH = resolve(scriptDir, '../../../ocr_templates/scan-sheet-v1.json')
+const SPEC_PATH = resolve(scriptDir, '../../../OCR/ocr_templates/scan-sheet-v1.json')
 
 const A4_WIDTH_PT = 595.28
 const A4_HEIGHT_PT = 841.89

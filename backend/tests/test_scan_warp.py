@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
+from app.core.config import DEFAULT_OCR_TEMPLATES_SUBDIR
 from app.ml.scan.spec import load_scan_sheet_spec
 from app.ml.scan.warp import ScanFormNotFoundError, crop_cells, warp_to_canonical
 from tests.scan_fixtures import (
@@ -21,7 +22,7 @@ MAX_BORDER_DARK_FRACTION = 0.01
 def spec():
     from pathlib import Path
 
-    templates_dir = Path(__file__).resolve().parents[2] / "ocr_templates"
+    templates_dir = Path(__file__).resolve().parents[2] / DEFAULT_OCR_TEMPLATES_SUBDIR
     return load_scan_sheet_spec(templates_dir)
 
 

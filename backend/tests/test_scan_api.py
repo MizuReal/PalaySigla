@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.auth import get_current_user
-from app.core.config import get_settings
+from app.core.config import DEFAULT_OCR_TEMPLATES_SUBDIR, get_settings
 from app.main import create_app
 from app.ml.scan.digits import ScanModelError
 from app.ml.scan.spec import load_scan_sheet_spec
@@ -17,7 +17,7 @@ from tests.scan_fixtures import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATES_DIR = REPO_ROOT / "ocr_templates"
+TEMPLATES_DIR = REPO_ROOT / DEFAULT_OCR_TEMPLATES_SUBDIR
 
 
 @pytest.fixture

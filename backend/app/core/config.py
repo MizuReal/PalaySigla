@@ -4,7 +4,7 @@ from pathlib import Path
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_OCR_TEMPLATES_DIR_NAME = "ocr_templates"
+DEFAULT_OCR_TEMPLATES_SUBDIR = Path("OCR", "ocr_templates")
 
 
 class Settings(BaseSettings):
@@ -103,7 +103,7 @@ class Settings(BaseSettings):
         if self.ocr_templates_dir:
             return Path(self.ocr_templates_dir)
         # backend/app/core/config.py -> repo root
-        return Path(__file__).resolve().parents[3] / DEFAULT_OCR_TEMPLATES_DIR_NAME
+        return Path(__file__).resolve().parents[3] / DEFAULT_OCR_TEMPLATES_SUBDIR
 
     @property
     def nominatim_user_agent(self) -> str:

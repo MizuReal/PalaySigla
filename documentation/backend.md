@@ -29,7 +29,7 @@ cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 cp .env.example .env   # defaults are fine for local dev
-.venv/bin/python scripts/train_digit_model.py --output models/scan_digit.onnx
+backend/.venv/bin/python OCR/scripts/train_digit_model.py --output backend/models/scan_digit.onnx
 .venv/bin/uvicorn app.main:app --port 8000
 ```
 
@@ -107,8 +107,8 @@ still runs.
 | `.venv/bin/ruff check app tests scripts` | Lint |
 | `.venv/bin/black --check app tests scripts` | Format check |
 | `.venv/bin/pytest` | Tests (mocked Nominatim, Groq, and Supabase auth; no real model) |
-| `.venv/bin/python scripts/build_scan_spec.py` | Regenerate `ocr_templates/scan-sheet-v1.json` after a layout change |
-| `.venv/bin/python scripts/train_digit_model.py` | Dev-only: train + export `models/scan_digit.onnx` (needs `torch`/`onnx`) |
+| `backend/.venv/bin/python OCR/scripts/build_scan_spec.py` | Regenerate `OCR/ocr_templates/scan-sheet-v1.json` after a layout change |
+| `backend/.venv/bin/python OCR/scripts/train_digit_model.py` | Dev-only: train + export `backend/models/scan_digit.onnx` (needs `torch`/`onnx`) |
 
 ## Environment variables
 
@@ -134,7 +134,7 @@ still runs.
 | `CHAT_HISTORY_MAX_MESSAGES` | `20` | History turns sent to the model (1–40) |
 | `CHAT_RATE_LIMIT_MAX_REQUESTS` | `6` | Per-IP sliding window cap (chat) |
 | `CHAT_RATE_LIMIT_WINDOW_SECONDS` | `60` | Per-IP sliding window length (chat) |
-| `OCR_TEMPLATES_DIR` | *(empty)* | Folder holding `scan-sheet-v1.json`; empty resolves to the repo-root `ocr_templates/` |
+| `OCR_TEMPLATES_DIR` | *(empty)* | Folder holding `scan-sheet-v1.json`; empty resolves to `OCR/ocr_templates/` |
 | `SCAN_DIGIT_MODEL_PATH` | *(empty)* | Path to the trained `scan_digit.onnx`; **required** — boot fails without it |
 | `SCAN_DIGIT_MODEL_SHA256` | *(empty)* | Optional artifact hash check at startup |
 | `SCAN_DIGIT_CONFIDENCE_THRESHOLD` | `0.80` | Per-field confidence below which `needs_review` is set |
@@ -181,7 +181,7 @@ app/
 │   └── assessment.py    Detector orchestration: decode, infer, aggregate coverage/severity
 ├── ml/
 │   ├── scan/
-│   │   ├── spec.py      Loads/validates ocr_templates/scan-sheet-v1.json + preprocessing constants
+│   │   ├── spec.py      Loads/validates OCR/ocr_templates/scan-sheet-v1.json + preprocessing constants
 │   │   ├── warp.py      Page + fiducial detection, homography, cell crops, inverse mapping
 │   │   └── digits.py    Cell preprocessing, DigitClassifier protocol, ONNX Runtime classifier
 │   └── detection/
@@ -202,9 +202,6 @@ app/
     ├── scan.py          ScanDigit / ScanFieldResult / ScanData / ScanOcrResponse
     ├── assessment.py    DefectDetection / AssessmentData / AssessmentResponse
     └── sensor.py        SensorReadings / SensorPredictionPayload
-scripts/
-├── build_scan_spec.py   Generates the shared sheet spec JSON
-└── train_digit_model.py Dev-only MNIST training + ONNX export
 tests/                   pytest suite (httpx.MockTransport; fake digit classifier)
 ```
 
@@ -262,7 +259,7 @@ blocks the ASGI worker:
    photo onto a canonical 1600×2263 card frame, verified against the expected
    marker windows. Misses raise `422` with retake guidance.
 3. **Crop + classify.** Every digit cell is cropped from
-   `ocr_templates/scan-sheet-v1.json` inside its printed border, thresholded,
+   `OCR/ocr_templates/scan-sheet-v1.json` inside its printed border, thresholded,
    deskewed, centered into a 28×28 MNIST-style tensor, and classified in one
    ONNX batch.
 4. **Assemble + review.** Digits become a value per field; range checks run
@@ -274,7 +271,7 @@ The card spec and the model both load once in the FastAPI lifespan and a
 missing/invalid artifact fails the boot. `OnnxDigitClassifier` refuses to load
 without `SCAN_DIGIT_MODEL_PATH` and optionally verifies
 `SCAN_DIGIT_MODEL_SHA256`. The artifact is never committed: train it with
-`scripts/train_digit_model.py`, then place it on the host (a Render Secret
+`OCR/scripts/train_digit_model.py`, then place it on the host (a Render Secret
 File mounted at `/etc/secrets/scan_digit.onnx` with the path set in the
 dashboard is the supported deploy path). Per-IP rate limiting and the
 `{data, error}` envelope match the rest of the API (see [api.md](api.md)).
