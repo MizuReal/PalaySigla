@@ -11,11 +11,16 @@ measures the actual epoch time.
 ## 1. Upload the dataset
 
 1. <https://www.kaggle.com/datasets> → **New Dataset**.
-2. Upload `machine_learning/datasets/Palay_Variety.v2i.yolov11.zip`.
-3. Title `palay-variety-v2`, visibility **Private**, **Create**.
+2. Upload `machine_learning/datasets/Palay_Variety.v4.fixed.yolov11.zip`.
+3. Title `palay-variety-v4`, visibility **Private**, **Create**.
+
+Use the `.fixed` archive. The raw Roboflow export stores `data.yaml` once per
+split, and Kaggle rejects those as "Conflicting files detected within archives";
+the `.fixed` file keeps a single copy of the byte-identical `data.yaml` and
+changes nothing else.
 
 Kaggle extracts archives on its side, so the notebook finds `train/`, `valid/`,
-`test/`, and `data.yaml` directly under `/kaggle/input/palay-variety-v2/`. If it
+`test/`, and `data.yaml` directly under `/kaggle/input/palay-variety-v4/`. If it
 does not, the notebook's dataset cell raises with the paths it checked.
 
 ## 2. Import the notebook
@@ -30,7 +35,7 @@ does not, the notebook's dataset cell raises with the paths it checked.
 | Accelerator | **GPU T4 ×2** | the only free GPU; the code uses card 0 |
 | Internet | **On** | `pip install ultralytics`, `git clone`, `yolo11s.pt` download |
 | Persistence | **Files** | keeps `/kaggle/working` between interactive sessions, so a dead session can resume |
-| Input | `palay-variety-v2` | **Add Input → Datasets** |
+| Input | `palay-variety-v4` | **Add Input → Datasets** |
 
 ## 4. Run
 
@@ -63,6 +68,10 @@ The training cell checks the run directory:
 - `last.pt` but no `best.pt` → it resumes with `--resume` from the checkpoint.
 - neither → fresh run.
 
+The run directory is `runs/<RUN_NAME>`, and the name carries the dataset version
+(`yolo11s-variety-1024-v4`). Bump it whenever the dataset changes, or the cell
+will resume a checkpoint trained on the previous export.
+
 With **Persistence: Files** the checkpoint is still in `/kaggle/working` after
 an interactive session ends. If the machine was recycled, download `last.pt`
 first, re-upload it as a dataset, and point `--weights` at it.
@@ -90,6 +99,6 @@ The zip contains `best.onnx` (the deployable graph), `best.pt`,
 ## What not to do
 
 - Do not train on the valid or test split "for a few epochs" to compare recipes; use the smoke run.
-- Do not tune hyperparameters against the 595-image test split. Use `valid`, then score `test` once.
+- Do not tune hyperparameters against the 841-image test split. Use `valid`, then score `test` once.
 - Do not edit `variety.yaml` inside the Kaggle clone to change paths; the config cell already overrides them, and edits are lost on the next clone.
 - Do not ship a checkpoint whose `export.json` parity check failed.

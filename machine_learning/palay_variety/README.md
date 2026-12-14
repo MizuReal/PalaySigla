@@ -10,23 +10,31 @@ and ONNX export helpers instead of copying them.
 
 ## Dataset
 
-Roboflow export `Palay_Variety.v2i.yolov11.zip` (CC BY 4.0, workspace `mlaaw`),
-audited at 1024 px:
+Roboflow export `Palay_Variety.v4.fixed.yolov11.zip` (version 4 of
+`palay_variety`, CC BY 4.0, workspace `mlaaw`), audited at 1024 px. The `.fixed`
+step only drops the duplicate `data.yaml` entries Roboflow writes one per split;
+Kaggle refuses an archive that contains them.
 
-| Split | Tiles | Labelled | Null | Skipped | Boxes | median grain |
-|---|---|---|---|---|---|---|
-| train | 4,394 | 3,964 | 394 | 36 | 20,755 | 154 px |
-| valid | 1,274 | 1,171 | 103 | 0 | 6,716 | 158 px |
-| test | 595 | 535 | 60 | 0 | 2,963 | 152 px |
+| Split | Tiles | Photos | Labelled | Null | Skipped | Boxes | median grain |
+|---|---|---|---|---|---|---|---|
+| train | 5,766 | 176 | 5,230 | 500 | 36 | 25,169 | 156 px |
+| valid | 1,658 | 50 | 1,521 | 137 | 0 | 7,731 | 160 px |
+| test | 841 | 26 | 757 | 84 | 0 | 4,031 | 155 px |
 
 - Classes, in ONNX channel order: `LONGPIN, RC160, RC216, RC218, RC222`.
-- Tiles are 1024×1024, cut 6×6 from 5952 px photos, so training at 1024 resamples nothing.
-- Splits are made per source photo: 139 / 40 / 19 photos, zero overlap. **The
-  effective sample size is 198 photos, not 6,263 tiles** — read per-photo metrics
-  before believing a tile mAP.
-- 36 train tiles carry a full-tile variety polygon mixed into box rows. The
-  trainer discards such files, the audit lists them, and they are excluded from
-  every count above (`skipped` column).
+- Tiles are 1024×1024, cut 6×6 from the phone photos, so training at 1024 resamples nothing.
+- Splits are made per source photo: 176 / 50 / 26 photos (70 / 20 / 10), zero overlap.
+  **The effective sample size is 252 photos, not 8,265 tiles** — read per-photo
+  metrics before believing a tile mAP.
+- All 36 skipped train tiles come from one photo, `IMG_20261123_105405_644`,
+  annotated with a single full-tile variety polygon instead of per-grain boxes.
+  The trainer discards such files, the audit lists them, and they are excluded
+  from every count above (`skipped` column), so that photo contributes no
+  training tiles. Those tiles hold 155 RC218 boxes, so the train RC218 count is
+  5,216, not the 5,371 raw label rows.
+- Train was rebalanced across classes (4,795–5,397 boxes each); `valid` and `test`
+  were not, so test's RC160 support is 367 boxes against LONGPIN's 1,331. Read
+  per-class AP and `composition.json`, never the headline mAP alone.
 
 ## Layout
 

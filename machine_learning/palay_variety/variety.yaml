@@ -26,7 +26,7 @@ train:
   seed: 0
   deterministic: true
   pretrained: true
-  cache: false                        # 6263 x 1024 px tiles are ~20 GB of RAM
+  cache: false                        # 8265 x 1024 px tiles are ~26 GB of RAM
   exist_ok: false
 
   # Grains are scattered with no canonical orientation, so flips and rotation
