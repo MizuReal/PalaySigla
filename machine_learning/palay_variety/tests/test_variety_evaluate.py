@@ -45,16 +45,20 @@ def test_per_class_report_aligns_scores_with_their_class_id() -> None:
 
 
 def test_per_class_report_refuses_misaligned_arrays() -> None:
-    metrics = make_metrics(ap_class_index=[0, 1], p=[0.9], r=[0.8], ap50=[0.9], ap=[0.7])
+    metrics = make_metrics(
+        ap_class_index=[0, 1], p=[0.9], r=[0.8], ap50=[0.9], ap=[0.7]
+    )
 
     with pytest.raises(EvaluationError, match="may belong to a different variety"):
         per_class_report(metrics, {})
 
 
 def test_per_class_report_rejects_a_class_outside_the_contract() -> None:
-    metrics = make_metrics(ap_class_index=[5], p=[0.9], r=[0.8], ap50=[0.9], ap=[0.7])
+    metrics = make_metrics(
+        ap_class_index=[len(CLASS_NAMES)], p=[0.9], r=[0.8], ap50=[0.9], ap=[0.7]
+    )
 
-    with pytest.raises(EvaluationError, match="outside the 5-class contract"):
+    with pytest.raises(EvaluationError, match="outside the 8-class contract"):
         per_class_report(metrics, {})
 
 

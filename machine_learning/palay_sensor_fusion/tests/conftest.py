@@ -32,7 +32,10 @@ DEFAULT_IMAGE_VALUES = {
     "variety_share_rc160": "0.0",
     "variety_share_rc216": "0.0",
     "variety_share_rc218": "0.0",
-    "variety_share_rc222": "1.0",
+    "variety_share_rc222": "0.0",
+    "variety_share_jackpot": "0.0",
+    "variety_share_malagkit": "0.0",
+    "variety_share_rc440": "0.0",
     "top_variety_share": "1.0",
     "variety_entropy": "0.0",
     "mold_defect_rate": "0.0",
@@ -99,11 +102,10 @@ def write_dataset(
                     **DEFAULT_SENSOR_VALUES,
                     **DEFAULT_IMAGE_VALUES,
                 }
-                row["variety_share_longpin"] = "1.0" if variety == "LONGPIN" else "0.0"
-                row["variety_share_rc160"] = "1.0" if variety == "RC160" else "0.0"
-                row["variety_share_rc216"] = "1.0" if variety == "RC216" else "0.0"
-                row["variety_share_rc218"] = "1.0" if variety == "RC218" else "0.0"
-                row["variety_share_rc222"] = "1.0" if variety == "RC222" else "0.0"
+                for label in VARIETY_LABELS:
+                    row[f"variety_share_{label.lower()}"] = (
+                        "1.0" if variety == label else "0.0"
+                    )
                 for column in extra_columns:
                     row.setdefault(column, "")
                 rows.append(row)

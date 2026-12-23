@@ -23,7 +23,7 @@ one row per grain or per repeated sensor reading.
 | `sample_id` | string | yes | Unique |
 | `session_id` | string | yes | Split by session |
 | `bag_id` | string | yes | Independent sampling unit |
-| `variety_label` | enum | yes | LONGPIN, RC160, RC216, RC218, RC222 |
+| `variety_label` | enum | yes | LONGPIN, RC160, RC216, RC218, RC222, JACKPOT, MALAGKIT, RC440 |
 | `mold_label` | enum | yes | none, low, moderate, high |
 | `storage_days` | int | yes | Age since harvest/drying |
 | `moisture_reference_pct` | float | yes | Oven-dry reference, 5–35 |
@@ -38,7 +38,7 @@ one row per grain or per repeated sensor reading.
 | `temperature_c` | float | yes | -10–60 |
 | `rh_pct` | float | yes | 0–100 |
 | `length_mm`, `width_mm`, `thickness_mm` | float | optional | Defaults 7.1 / 2.2 / 1.9 |
-| `variety_share_longpin` … `variety_share_rc222` | float | yes | 0–1 each |
+| `variety_share_longpin` … `variety_share_rc440` | float | yes | 0–1 each; eight variety columns |
 | `top_variety_share` | float | yes | 0–1 |
 | `variety_entropy` | float | yes | 0–2 |
 | `mold_defect_rate` | float | yes | 0–1 |
@@ -60,12 +60,12 @@ them as numerical features, not raw pixels.
 
 ### Sample plan
 
-| Purpose | Per variety | Total |
+| Purpose | Per variety | Total (8 varieties) |
 |---|---:|---:|
-| Pilot | 5 | 25 |
-| Minimum | 30 | 150 |
-| Recommended | 50 | 250 |
-| Robust | 100 | 500 |
+| Pilot | 5 | 40 |
+| Minimum | 30 | 240 |
+| Recommended | 50 | 400 |
+| Robust | 100 | 800 |
 
 Add 50–100 moldy samples across storage days. Use three repeated sensor
 readings per sample and keep the mean and standard deviation.
@@ -75,9 +75,9 @@ readings per sample and keep the mean and standard deviation.
 | Head | Input | Target |
 |---|---|---|
 | `sensor_only` | 12 sensor features | variety |
-| `image_only` | 10 image aggregate features | variety |
-| `fusion` | 22 sensor + image features | variety |
-| `mold` | 22 sensor + image features | mold severity |
+| `image_only` | 13 image aggregate features | variety |
+| `fusion` | 25 sensor + image features | variety |
+| `mold` | 25 sensor + image features | mold severity |
 
 The model is a `RandomForestClassifier` with balanced class weights. Export is
 ONNX with `zipmap=False`; the serving graph exposes probabilities as `[1, C]`.
@@ -104,7 +104,7 @@ it contains only that head's ordered feature names and classes.
 
 ## Acceptance
 
-- Macro F1 for the five varieties ≥ 0.80 on the held-out split.
+- Macro F1 for the eight varieties ≥ 0.80 on the held-out split.
 - Per-variety recall ≥ 0.70.
 - Mold recall ≥ 0.80.
 - Fusion improves over the best single modality by at least 5 points.

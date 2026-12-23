@@ -31,7 +31,9 @@ MakeRecipe = Callable[..., Path]
 
 
 def test_photo_key_maps_a_tile_back_to_its_frame() -> None:
-    tile = "IMG_20261123_092913_418-78483785_jpg.rf.6810e4671ae2d6fb45aea507216a712d.jpg"
+    tile = (
+        "IMG_20261123_092913_418-78483785_jpg.rf.6810e4671ae2d6fb45aea507216a712d.jpg"
+    )
 
     assert photo_key(tile) == "IMG_20261123_092913_418-78483785"
 
@@ -82,9 +84,11 @@ def test_summarize_reports_tolerance_and_accuracy() -> None:
     summary = summarize(comparisons)
 
     assert summary["photos"] == 2
-    assert summary["class_mean_absolute_error_points"]["LONGPIN"] == pytest.approx(26.67, abs=0.01)
+    assert summary["class_mean_absolute_error_points"]["LONGPIN"] == pytest.approx(
+        26.67, abs=0.01
+    )
     assert summary["class_mean_absolute_error_points"]["RC216"] == 0.0
-    assert summary["mean_absolute_error_points"] == pytest.approx(10.67, abs=0.01)
+    assert summary["mean_absolute_error_points"] == pytest.approx(6.67, abs=0.01)
     assert summary["share_within_tolerance_points"] == {"3": 0.0, "5": 0.0}
     assert summary["top1_accuracy"] == 1.0
     assert summary["photos_outside_tolerance"] == ["b", "a"]
@@ -96,7 +100,9 @@ def test_summarize_rejects_an_empty_sample() -> None:
 
 
 def test_payload_reports_percentages_by_variety_name() -> None:
-    payload = comparison_payload(compare_photo("a", Counter({0: 3, 2: 1}), Counter({0: 4})))
+    payload = comparison_payload(
+        compare_photo("a", Counter({0: 3, 2: 1}), Counter({0: 4}))
+    )
 
     assert payload["annotated_grains"] == 4
     assert payload["detected_grains"] == 4
@@ -108,7 +114,9 @@ def test_payload_reports_percentages_by_variety_name() -> None:
 def test_labeled_instances_reads_the_split_labels(
     make_dataset: MakeDataset, make_recipe: MakeRecipe
 ) -> None:
-    config = load_variety_config(make_recipe(make_dataset(split_sizes={"train": 3, "valid": 1})))
+    config = load_variety_config(
+        make_recipe(make_dataset(split_sizes={"train": 3, "valid": 1}))
+    )
 
     assert labeled_instances(config, "train") == {0: 3}
 
@@ -118,7 +126,9 @@ def test_label_counts_refuses_a_file_the_trainer_would_discard(
 ) -> None:
     root = make_dataset(split_sizes={"train": 2, "valid": 1})
     config = load_variety_config(make_recipe(root))
-    (root / "train" / "labels" / "train_0.txt").write_text("0 0.5 0.5 0.05\n", encoding="utf-8")
+    (root / "train" / "labels" / "train_0.txt").write_text(
+        "0 0.5 0.5 0.05\n", encoding="utf-8"
+    )
 
     with pytest.raises(DatasetError, match="expected 5"):
         label_counts(config, "train")

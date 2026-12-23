@@ -10,18 +10,15 @@ measures the actual epoch time.
 
 ## 1. Upload the dataset
 
-1. <https://www.kaggle.com/datasets> → **New Dataset**.
-2. Upload `machine_learning/datasets/Palay_Variety.v4.fixed.yolov11.zip`.
-3. Title `palay-variety-v4`, visibility **Private**, **Create**.
-
-Use the `.fixed` archive. The raw Roboflow export stores `data.yaml` once per
-split, and Kaggle rejects those as "Conflicting files detected within archives";
-the `.fixed` file keeps a single copy of the byte-identical `data.yaml` and
-changes nothing else.
+1. Build `machine_learning/datasets/Combined_8_Models` with
+   `python -m machine_learning.palay_variety.build_combined_dataset`.
+2. Zip that folder into `Combined_8_Models.zip`.
+3. <https://www.kaggle.com/datasets> → **New Dataset** → upload the zip.
+4. Title `palay-variety-combined8`, visibility **Private**, **Create**.
 
 Kaggle extracts archives on its side, so the notebook finds `train/`, `valid/`,
-`test/`, and `data.yaml` directly under `/kaggle/input/palay-variety-v4/`. If it
-does not, the notebook's dataset cell raises with the paths it checked.
+`test/`, and `data.yaml` directly under `/kaggle/input/palay-variety-combined8/`.
+If it does not, the notebook's dataset cell raises with the paths it checked.
 
 ## 2. Import the notebook
 
@@ -35,7 +32,7 @@ does not, the notebook's dataset cell raises with the paths it checked.
 | Accelerator | **GPU T4 ×2** | the only free GPU; the code uses card 0 |
 | Internet | **On** | `pip install ultralytics`, `git clone`, `yolo11s.pt` download |
 | Persistence | **Files** | keeps `/kaggle/working` between interactive sessions, so a dead session can resume |
-| Input | `palay-variety-v4` | **Add Input → Datasets** |
+| Input | `palay-variety-combined8` | **Add Input → Datasets** |
 
 ## 4. Run
 
@@ -43,7 +40,7 @@ does not, the notebook's dataset cell raises with the paths it checked.
 |---|---|---|
 | 1–2 | install `ultralytics`/`onnx`/`onnxruntime`, print GPU and versions | ~2 min |
 | 3 | clone the repo (or `git pull` an existing clone), print the commit | seconds |
-| 4 | find the dataset, assert the 5-class contract, count tiles per split | seconds |
+| 4 | find the dataset, assert the 8-class contract, count tiles per split | seconds |
 | 5 | shared helpers (`run_cli`, `read_json`) | seconds |
 | 6 | write `/kaggle/working/variety.kaggle.yaml` (absolute paths, `device 0`) | seconds |
 | 7 | audit — blocks on duplicates, empty classes, grains under 16 px | ~1 min |
@@ -69,7 +66,7 @@ The training cell checks the run directory:
 - neither → fresh run.
 
 The run directory is `runs/<RUN_NAME>`, and the name carries the dataset version
-(`yolo11s-variety-1024-v4`). Bump it whenever the dataset changes, or the cell
+(`yolo11s-variety-1024-v5`). Bump it whenever the dataset changes, or the cell
 will resume a checkpoint trained on the previous export.
 
 With **Persistence: Files** the checkpoint is still in `/kaggle/working` after
@@ -90,7 +87,7 @@ The zip contains `best.onnx` (the deployable graph), `best.pt`,
 | Symptom | Cause | Fix |
 |---|---|---|
 | `torch.cuda.OutOfMemoryError` | batch 16 does not fit | config cell: `recipe["train"]["batch"] = 8`, re-run the config and training cells with a fresh `run_name` |
-| `No variety dataset under /kaggle/input` | dataset not attached, or a re-export changed class names | attach the dataset; check `data.yaml` names match the five-variety contract |
+| `No variety dataset under /kaggle/input` | dataset not attached, or a re-export changed class names | attach the dataset; check `data.yaml` names match the eight-variety contract |
 | `FileNotFoundError: yolo11s.pt` | Internet off | Settings → Internet **On**, restart the session |
 | pip resolves slowly / version clash | Kaggle image already ships torch | the install line only adds `ultralytics`, `onnx`, `onnxruntime`; do not install `torch` |
 | Audit reports duplicate images across splits | the export was re-split | regenerate the Roboflow version; splitting by source photo is what prevents it |

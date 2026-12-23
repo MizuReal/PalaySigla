@@ -15,10 +15,19 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Final
 
-VARIETY_LABELS: Final = ("LONGPIN", "RC160", "RC216", "RC218", "RC222")
+VARIETY_LABELS: Final = (
+    "LONGPIN",
+    "RC160",
+    "RC216",
+    "RC218",
+    "RC222",
+    "JACKPOT",
+    "MALAGKIT",
+    "RC440",
+)
 MOLD_LABELS: Final = ("none", "low", "moderate", "high")
 SPLITS: Final = ("train", "valid", "test")
-FEATURE_SPEC_VERSION: Final = "sensor-fusion-v1"
+FEATURE_SPEC_VERSION: Final = "sensor-fusion-v2"
 
 DEFAULT_MASS_1000G: Final = 25.0
 DEFAULT_BULK_DENSITY: Final = 0.55
@@ -48,13 +57,17 @@ class Feature:
 
 
 SENSOR_FEATURES: Final = (
-    Feature("mass_1000g", "g", 5.0, 60.0, description="Mass of 1,000 filled paddy grains"),
+    Feature(
+        "mass_1000g", "g", 5.0, 60.0, description="Mass of 1,000 filled paddy grains"
+    ),
     Feature("bulk_density_g_ml", "g/mL", 0.30, 0.90, description="Bulk density"),
     Feature("moisture_pct", "% w.b.", 5.0, 35.0, description="Grain moisture content"),
     Feature("color_l", "L*", 0.0, 100.0, description="Husk lightness"),
     Feature("color_a", "a*", -20.0, 30.0, description="Husk red-green axis"),
     Feature("color_b", "b*", -20.0, 60.0, description="Husk yellow-blue axis"),
-    Feature("gas_index", "index", 0.0, 10.0, description="Baseline-corrected VOC/CO2 index"),
+    Feature(
+        "gas_index", "index", 0.0, 10.0, description="Baseline-corrected VOC/CO2 index"
+    ),
     Feature("temperature_c", "degC", -10.0, 60.0, description="Sample temperature"),
     Feature("rh_pct", "%", 0.0, 100.0, description="Relative humidity"),
     Feature(
@@ -92,6 +105,9 @@ IMAGE_FEATURES: Final = (
     Feature("variety_share_rc216", "share", 0.0, 1.0),
     Feature("variety_share_rc218", "share", 0.0, 1.0),
     Feature("variety_share_rc222", "share", 0.0, 1.0),
+    Feature("variety_share_jackpot", "share", 0.0, 1.0),
+    Feature("variety_share_malagkit", "share", 0.0, 1.0),
+    Feature("variety_share_rc440", "share", 0.0, 1.0),
     Feature("top_variety_share", "share", 0.0, 1.0),
     Feature("variety_entropy", "nats", 0.0, 2.0),
     Feature("mold_defect_rate", "share", 0.0, 1.0),
@@ -100,7 +116,9 @@ IMAGE_FEATURES: Final = (
 )
 
 FUSION_FEATURES: Final = SENSOR_FEATURES + IMAGE_FEATURES
-CORE_SENSOR_FEATURES: Final = tuple(feature for feature in SENSOR_FEATURES if not feature.optional)
+CORE_SENSOR_FEATURES: Final = tuple(
+    feature for feature in SENSOR_FEATURES if not feature.optional
+)
 
 FEATURE_BY_NAME: Final = {feature.name: feature for feature in FUSION_FEATURES}
 CORE_SENSOR_NAMES: Final = tuple(feature.name for feature in CORE_SENSOR_FEATURES)

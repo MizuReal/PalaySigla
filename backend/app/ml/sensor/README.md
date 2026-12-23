@@ -7,11 +7,11 @@ the image aggregate features with the hardware sensor vector.
 ## Artifact contract
 
 - `fusion.onnx` — fixed input `[1, N]`, `float32`.
-- `fusion_feature_spec.json` — ordered feature names, five class names, version.
+- `fusion_feature_spec.json` — ordered feature names, eight class names, version.
 - The loader validates the SHA-256, the input width, and the probability output
   shape before serving.
 - The mold head uses a separate spec and a future mold service; this loader is
-  for the five-variety fusion head.
+  for the eight-variety fusion head.
 
 Environment:
 
@@ -74,10 +74,13 @@ Optional dimensions are filled from the training defaults when omitted.
       "confidence": 0.75,
       "probabilities": {
         "LONGPIN": 0.01,
-        "RC160": 0.05,
-        "RC216": 0.12,
-        "RC218": 0.07,
-        "RC222": 0.75
+        "RC160": 0.03,
+        "RC216": 0.05,
+        "RC218": 0.04,
+        "RC222": 0.75,
+        "JACKPOT": 0.04,
+        "MALAGKIT": 0.04,
+        "RC440": 0.04
       },
       "needs_review": false
     },

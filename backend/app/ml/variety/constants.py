@@ -1,7 +1,7 @@
-"""Serving constants for the five-variety grain detector.
+"""Serving constants for the eight-variety grain detector.
 
-The artifact is a YOLO11-S trained on 1024 px Roboflow tiles and exported as
-``[1, 3, 1024, 1024]`` to ``[1, 9, N]`` (four box fields plus five classes).
+The artifact is a YOLO11-S trained on 1024 px tiles and exported as
+``[1, 3, 1024, 1024]`` to ``[1, 12, N]`` (four box fields plus eight classes).
 Class order is part of that contract: index i in the ONNX class axis is
 ``CLASS_NAMES[i]``, so renaming or reordering here invalidates the artifact.
 
@@ -14,13 +14,25 @@ from __future__ import annotations
 
 from typing import Final
 
-CLASS_NAMES: Final = ("LONGPIN", "RC160", "RC216", "RC218", "RC222")
+CLASS_NAMES: Final = (
+    "LONGPIN",
+    "RC160",
+    "RC216",
+    "RC218",
+    "RC222",
+    "JACKPOT",
+    "MALAGKIT",
+    "RC440",
+)
 CLASS_LABELS: Final = {
     "LONGPIN": "Longpin",
     "RC160": "RC 160",
     "RC216": "RC 216",
     "RC218": "RC 218",
     "RC222": "RC 222",
+    "JACKPOT": "Jackpot",
+    "MALAGKIT": "Malagkit",
+    "RC440": "RC 440",
 }
 NUM_CLASSES: Final = len(CLASS_NAMES)
 

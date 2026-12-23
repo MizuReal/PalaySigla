@@ -76,7 +76,7 @@ class Settings(BaseSettings):
     assess_advice_rate_limit_max_requests: int = 6
     assess_advice_rate_limit_window_seconds: int = 60
 
-    # Variety detector: a five-class YOLO11 ONNX artifact, tiled at VARIETY_IMGSZ.
+    # Variety detector: an eight-class YOLO11 ONNX artifact, tiled at VARIETY_IMGSZ.
     # Optional by design: an empty path disables the output instead of failing the
     # boot, so the defect path keeps serving until the artifact is deployed.
     variety_model_path: str = ""

@@ -24,7 +24,7 @@ from machine_learning.palay_variety.config import (
 )
 
 EXPORT_SUMMARY_NAME = "export.json"
-ENV_PREFIX = "ASSESS_VARIETY"
+ENV_PREFIX = "VARIETY"
 
 
 def export_variety(

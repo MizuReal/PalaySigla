@@ -22,8 +22,8 @@ def test_audit_accepts_a_small_balanced_dataset(tmp_path: Path) -> None:
     audit = load_samples(make_config(tmp_path))
 
     assert not audit.has_problems
-    assert len(audit.samples) == 20
-    assert audit.split_counts == {"train": 10, "valid": 5, "test": 5}
+    assert len(audit.samples) == 32
+    assert audit.split_counts == {"train": 16, "valid": 8, "test": 8}
     assert "Audit clean" not in format_audit(audit)
 
 
@@ -47,7 +47,9 @@ def test_audit_blocks_missing_required_column(tmp_path: Path) -> None:
     root = write_dataset(tmp_path / "dataset")
     csv_path = root / "samples.csv"
     lines = csv_path.read_text(encoding="utf-8").splitlines()
-    lines[0] = ",".join(column for column in lines[0].split(",") if column != "mass_1000g")
+    lines[0] = ",".join(
+        column for column in lines[0].split(",") if column != "mass_1000g"
+    )
     csv_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     with pytest.raises(DatasetError, match="mass_1000g"):
@@ -70,6 +72,6 @@ def test_samples_for_split_filters_rows(tmp_path: Path) -> None:
     write_dataset(tmp_path / "dataset")
     audit = load_samples(make_config(tmp_path))
 
-    assert len(samples_for_split(audit, "train")) == 10
-    assert len(samples_for_split(audit, "valid")) == 5
-    assert len(samples_for_split(audit, "test")) == 5
+    assert len(samples_for_split(audit, "train")) == 16
+    assert len(samples_for_split(audit, "valid")) == 8
+    assert len(samples_for_split(audit, "test")) == 8

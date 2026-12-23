@@ -70,7 +70,8 @@ and how to run it.
 
 Mold and discoloration detection is implemented: a YOLO11-S detector runs
 in the backend behind `POST /api/assessments/image` and the mobile Scan tab
-gains a grain-photo mode. Market grade and variety remain planned — the model
-carries a single defect class. The scan-card OCR path that feeds the paper
-measurements is also implemented (see
+gains a grain-photo mode. When configured, the same request also returns the
+per-grain eight-variety mix from `Combined_8_Models`. Market grade remains
+planned — the defect model carries a single defect class. The scan-card OCR
+path that feeds the paper measurements is also implemented (see
 [architecture.md](architecture.md#scan-card-ocr-handwritten-values)).

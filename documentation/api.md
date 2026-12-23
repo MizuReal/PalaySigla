@@ -234,13 +234,16 @@ with class-wise NMS before counting shares.
       "top_share": 0.7778,
       "grains": 18,
       "tiles": 6,
-      "counts": { "LONGPIN": 1, "RC160": 1, "RC216": 0, "RC218": 2, "RC222": 14 },
+      "counts": { "LONGPIN": 1, "RC160": 1, "RC216": 0, "RC218": 2, "RC222": 14, "JACKPOT": 0, "MALAGKIT": 0, "RC440": 0 },
       "shares": [
         { "class_key": "RC222", "label": "RC 222", "count": 14, "share": 0.7778, "mean_confidence": 0.8100 },
         { "class_key": "RC218", "label": "RC 218", "count": 2, "share": 0.1111, "mean_confidence": 0.7400 },
         { "class_key": "LONGPIN", "label": "Longpin", "count": 1, "share": 0.0556, "mean_confidence": 0.6900 },
         { "class_key": "RC160", "label": "RC 160", "count": 1, "share": 0.0556, "mean_confidence": 0.7100 },
-        { "class_key": "RC216", "label": "RC 216", "count": 0, "share": 0.0, "mean_confidence": 0.0 }
+        { "class_key": "RC216", "label": "RC 216", "count": 0, "share": 0.0, "mean_confidence": 0.0 },
+        { "class_key": "JACKPOT", "label": "Jackpot", "count": 0, "share": 0.0, "mean_confidence": 0.0 },
+        { "class_key": "MALAGKIT", "label": "Malagkit", "count": 0, "share": 0.0, "mean_confidence": 0.0 },
+        { "class_key": "RC440", "label": "RC 440", "count": 0, "share": 0.0, "mean_confidence": 0.0 }
       ],
       "coverage": 0.1900,
       "needs_review": false,

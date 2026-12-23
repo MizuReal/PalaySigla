@@ -5,8 +5,12 @@ export, training preprocessing, evaluation, and serving. Companion to
 `palay_detection_prototyping/README.md`, which holds the capture and
 annotation rules.
 
-Status: dataset audited; recipe, training lifecycle, scoring, and Kaggle runbook
-ready in `machine_learning/palay_variety/`. No model trained yet.
+Status: the in-house v4 export is audited and merged with external data into
+`machine_learning/datasets/Combined_8_Models/` by
+`python -m machine_learning.palay_variety.build_combined_dataset`. The recipe,
+training lifecycle, scoring, and Kaggle runbook are ready in
+`machine_learning/palay_variety/`; `build_report.json` carries the exact build
+counts and provenance.
 
 ## 1. Goal
 
@@ -31,15 +35,36 @@ Identify the variety of individual paddy grains and quantify mixtures:
 | Null filter | At least 90% of images contain annotations |
 | Split | 70 / 20 / 10 by source photo (139 / 40 / 19 assigned) |
 | Export format | YOLOv11 |
-| Classes | `LONGPIN, RC160, RC216, RC218, RC222` |
-| Audited tiles | 4,394 train / 1,274 valid / 595 test; 394 / 103 / 60 null |
-| Audited boxes | 20,755 / 6,716 / 2,963 retained; median grain 154 px at 1024 |
-| Discarded tiles | 36 train tiles mix a full-tile variety polygon into box rows; Ultralytics drops such files, the audit lists them |
+| Classes | `LONGPIN, RC160, RC216, RC218, RC222` in-house; combined dataset adds `JACKPOT, MALAGKIT, RC440` |
+| Audited tiles (v2) | 4,394 train / 1,274 valid / 595 test; 394 / 103 / 60 null |
+| Audited boxes (v2) | 20,755 / 6,716 / 2,963 retained; median grain 154 px at 1024 |
+| Discarded tiles | 36 train tiles mix a full-tile variety polygon into box rows; the combined build skips them and records the count |
 | Model | Not trained |
 
 The audit answered both open checks: the export holds 198 source photos (not
 200), every class appears in all three splits, and no source photo is shared
 between splits.
+
+### 2.1 Eight-class combined dataset
+
+`Combined_8_Models/` holds the frozen eight-class contract:
+`LONGPIN, RC160, RC216, RC218, RC222, JACKPOT, MALAGKIT, RC440`.
+
+- **In-house v4** (`Palay_Variety.v4.fixed.yolov11.zip`): all valid tiles copied
+  unchanged with classes 0-4; the 36 malformed polygon-label train tiles are
+  skipped and logged.
+- **Engr Tiocson** (`3_Varities_Exclusion_Needed.zip`, full-res 3264x2448):
+  only `jackpot` (class 5) and `malagkit` (class 6) are converted to synthetic
+  white 1024 px tiles; the entire `dinorado` class is excluded. Train grains
+  are reused under new transforms until each class reaches 4,800+ boxes;
+  valid/test grains are single-use.
+- **RC440** (`RC440.zip`, full-res 3072x3072): pure `RC440` box images become
+  class 7; `seed`-only images and non-box polygon rows are excluded. Near-duplicate
+  clusters are kept within one split, and if a cluster crosses the original
+  split the 255 clean images are deterministically re-split 70/20/10.
+- Every split must contain every class with at least 50 boxes, every label must
+  be a valid 5-field box, and no exact duplicate image may cross splits. Exact
+  numbers and source hashes live in `build_report.json`.
 
 ## 3. Decisions
 
@@ -186,8 +211,9 @@ pile composition biased, and NMS suppresses overlapping grains. Therefore:
   the model cannot tell them apart.
 - Build the auto-label script referenced by the annotation guide; it is not
   in the repository.
-- Decide the final class list and rename placeholders before further uploads.
-  The current export carries five: `LONGPIN, RC160, RC216, RC218, RC222`.
+- Class list frozen at eight: `LONGPIN, RC160, RC216, RC218, RC222, JACKPOT,
+  MALAGKIT, RC440`. The build records the external exclusions and integrity
+  checks in `Combined_8_Models/build_report.json`.
 - Increase scatter density in future sessions (current sheets hold roughly
   150 grains, far below the guide's 20-25% coverage target).
 - Wire the exported ONNX into the backend: tile at 1024 with overlap, NMS across

@@ -34,9 +34,13 @@ class SensorReadings(BaseModel):
     gas_index: float = Field(description="Baseline-corrected VOC/CO2 index.")
     temperature_c: float = Field(description="Sample temperature in degrees Celsius.")
     rh_pct: float = Field(description="Relative humidity in percent.")
-    length_mm: float | None = Field(default=None, description="Mean paddy grain length.")
+    length_mm: float | None = Field(
+        default=None, description="Mean paddy grain length."
+    )
     width_mm: float | None = Field(default=None, description="Mean paddy grain width.")
-    thickness_mm: float | None = Field(default=None, description="Mean paddy grain thickness.")
+    thickness_mm: float | None = Field(
+        default=None, description="Mean paddy grain thickness."
+    )
 
     @model_validator(mode="after")
     def check_ranges(self) -> SensorReadings:
@@ -84,9 +88,13 @@ class SensorPredictionPayload(BaseModel):
         if self.top_label != CLASS_LABELS[self.top_class]:
             raise ValueError("top_label does not match the class contract.")
         if set(self.probabilities) != set(CLASS_NAMES):
-            raise ValueError("probabilities must contain exactly the five variety keys.")
+            raise ValueError(
+                "probabilities must contain exactly the eight variety keys."
+            )
         if len(self.probabilities) != NUM_CLASSES:
-            raise ValueError("probabilities must contain exactly the five variety keys.")
+            raise ValueError(
+                "probabilities must contain exactly the eight variety keys."
+            )
         if any(not 0.0 <= value <= 1.0 for value in self.probabilities.values()):
             raise ValueError("probabilities must be in [0, 1].")
         if abs(sum(self.probabilities.values()) - 1.0) > 0.05:
@@ -102,5 +110,7 @@ class SensorPredictionPayload(BaseModel):
             confidence=prediction.confidence,
             probabilities=prediction.probabilities,
             needs_review=prediction.needs_review,
-            review_reasons=(["sensor_confidence_low"] if prediction.needs_review else []),
+            review_reasons=(
+                ["sensor_confidence_low"] if prediction.needs_review else []
+            ),
         )

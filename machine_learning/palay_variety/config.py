@@ -26,7 +26,16 @@ PACKAGE_ROOT: Final = Path(__file__).resolve().parent
 DEFAULT_VARIETY_CONFIG_PATH: Final = PACKAGE_ROOT / "variety.yaml"
 
 # Index i in the ONNX class axis is CLASS_NAMES[i]. Order is part of the contract.
-CLASS_NAMES: Final = ("LONGPIN", "RC160", "RC216", "RC218", "RC222")
+CLASS_NAMES: Final = (
+    "LONGPIN",
+    "RC160",
+    "RC216",
+    "RC218",
+    "RC222",
+    "JACKPOT",
+    "MALAGKIT",
+    "RC440",
+)
 NUM_CLASSES: Final = len(CLASS_NAMES)
 
 # Roboflow tiles arrive at 1024 px and the backend tiles at the same size, so the

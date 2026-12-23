@@ -39,7 +39,7 @@ def test_train_writes_models_and_metrics(tmp_path: Path) -> None:
 
     evaluation = evaluate_run(config, split="valid")
     assert evaluation["split"] == "valid"
-    assert evaluation["samples"] == 15
+    assert evaluation["samples"] == 24
 
 
 @pytest.mark.skip(reason="Sensor fusion is conceptual; not served by the API.")

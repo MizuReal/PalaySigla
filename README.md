@@ -53,10 +53,12 @@ questions in English and Tagalog.
 Mold and discoloration detection is implemented: a YOLO11-S detector trained
 in `machine_learning/` and exported to ONNX runs inside the backend behind
 `POST /api/assessments/image`, and the mobile Scan tab gains a "Grain photo"
-mode that outlines detected defects and reports the defect rate. Market grade
-and variety remain planned — the current model has a single defect class and
-cannot produce them. Scan-sheet OCR, which feeds the paper measurements, is
-also implemented (see `documentation/architecture.md`).
+mode that outlines detected defects and reports the defect rate. When
+`VARIETY_MODEL_PATH` is configured, the same request also returns the per-grain
+eight-variety mix from `Combined_8_Models`. Market grade remains planned — the
+current defect model carries a single defect class. Scan-sheet OCR, which feeds
+the paper measurements, is also implemented (see
+`documentation/architecture.md`).
 
 ## Repository layout
 

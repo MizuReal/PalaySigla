@@ -40,13 +40,16 @@ def test_sensor_readings_reject_unknown_field() -> None:
         SensorReadings(**{**VALID_READINGS, "unknown": 1.0})
 
 
-def test_prediction_payload_accepts_the_five_variety_contract() -> None:
+def test_prediction_payload_accepts_the_eight_variety_contract() -> None:
+    others = 0.2 / (len(CLASS_NAMES) - 1)
     payload = SensorPredictionPayload(
-        model_version="sensor-fusion-v1",
+        model_version="sensor-fusion-v2",
         top_class="RC222",
         top_label=CLASS_LABELS["RC222"],
         confidence=0.8,
-        probabilities={name: (0.8 if name == "RC222" else 0.05) for name in CLASS_NAMES},
+        probabilities={
+            name: (0.8 if name == "RC222" else others) for name in CLASS_NAMES
+        },
         needs_review=False,
     )
 
@@ -55,9 +58,9 @@ def test_prediction_payload_accepts_the_five_variety_contract() -> None:
 
 
 def test_prediction_payload_rejects_wrong_probability_keys() -> None:
-    with pytest.raises(ValidationError, match="five variety keys"):
+    with pytest.raises(ValidationError, match="eight variety keys"):
         SensorPredictionPayload(
-            model_version="sensor-fusion-v1",
+            model_version="sensor-fusion-v2",
             top_class="RC222",
             top_label=CLASS_LABELS["RC222"],
             confidence=0.8,

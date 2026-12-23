@@ -26,8 +26,8 @@ def test_feature_spec_has_stable_counts_and_unique_names() -> None:
 
     assert tuple(spec["classes"]) == VARIETY_LABELS
     assert len(spec["sensor_features"]) == len(SENSOR_NAMES) == 12
-    assert len(spec["image_features"]) == len(IMAGE_NAMES) == 10
-    assert len(spec["fusion_features"]) == len(FUSION_NAMES) == 22
+    assert len(spec["image_features"]) == len(IMAGE_NAMES) == 13
+    assert len(spec["fusion_features"]) == len(FUSION_NAMES) == 25
     assert len(set(FUSION_NAMES)) == len(FUSION_NAMES)
 
 

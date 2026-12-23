@@ -33,7 +33,16 @@ def test_load_variety_config_accepts_a_matching_export(
 def test_reordered_classes_break_the_serving_contract(
     make_dataset: MakeDataset, make_recipe: MakeRecipe
 ) -> None:
-    swapped = ("RC160", "LONGPIN", "RC216", "RC218", "RC222")
+    swapped = (
+        "RC160",
+        "LONGPIN",
+        "RC216",
+        "RC218",
+        "RC222",
+        "JACKPOT",
+        "MALAGKIT",
+        "RC440",
+    )
 
     with pytest.raises(VarietyConfigError, match="serving contract"):
         load_variety_config(make_recipe(make_dataset(names=swapped)))
@@ -51,7 +60,9 @@ def test_imgsz_must_match_the_exported_input(
 def test_resolve_split_falls_back_to_validation(
     make_dataset: MakeDataset, make_recipe: MakeRecipe
 ) -> None:
-    config = load_variety_config(make_recipe(make_dataset(split_sizes={"train": 2, "valid": 1})))
+    config = load_variety_config(
+        make_recipe(make_dataset(split_sizes={"train": 2, "valid": 1}))
+    )
 
     assert resolve_split(config) == "val"
     assert resolve_split(config, "train") == "train"

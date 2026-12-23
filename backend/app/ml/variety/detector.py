@@ -1,11 +1,11 @@
-"""ONNX inference for the five-variety grain detector.
+"""ONNX inference for the eight-variety grain detector.
 
 Loaded once at application startup; a missing, modified, or wrong-shaped
 artifact fails the boot instead of degrading every request. Inference is
 CPU-bound and always dispatched to the service's thread pool.
 
 The graph expects ``[1, 3, 1024, 1024]`` and emits ``[1, 9, anchors]``: four
-box fields followed by five class probabilities. Decoding is shared with the
+box fields followed by eight class probabilities. Decoding is shared with the
 defect detector; only the tiling around it is different.
 """
 
@@ -33,7 +33,12 @@ from app.ml.variety.constants import (
     NUM_CLASSES,
     PIXEL_SCALE,
 )
-from app.ml.variety.tiling import clip_to_frame, iter_tiles, merge_across_tiles, pad_short_side
+from app.ml.variety.tiling import (
+    clip_to_frame,
+    iter_tiles,
+    merge_across_tiles,
+    pad_short_side,
+)
 
 SESSION_PROVIDERS = ("CPUExecutionProvider",)
 HASH_CHUNK_SIZE = 1 << 20
@@ -62,7 +67,9 @@ def preprocess_tile(tile_rgb: np.ndarray, input_size: int) -> np.ndarray:
     if tile_rgb.ndim != 3 or tile_rgb.shape[2] != EXPECTED_CHANNELS:
         raise VarietyDetectorError("The variety detector expects an RGB tile.")
     if tile_rgb.shape[0] != input_size or tile_rgb.shape[1] != input_size:
-        tile_rgb = cv2.resize(tile_rgb, (input_size, input_size), interpolation=cv2.INTER_LINEAR)
+        tile_rgb = cv2.resize(
+            tile_rgb, (input_size, input_size), interpolation=cv2.INTER_LINEAR
+        )
     tensor = tile_rgb.astype(np.float32) * PIXEL_SCALE
     return np.ascontiguousarray(tensor.transpose(2, 0, 1)[None, ...])
 
@@ -93,7 +100,9 @@ class OnnxVarietyDetector:
         except ImportError as error:
             raise VarietyDetectorError("onnxruntime is not installed.") from error
 
-        self._session = ort.InferenceSession(str(path), providers=list(SESSION_PROVIDERS))
+        self._session = ort.InferenceSession(
+            str(path), providers=list(SESSION_PROVIDERS)
+        )
         self._input_size = input_size
         self._tile_overlap = tile_overlap
         self._max_grains = max_grains
@@ -109,8 +118,15 @@ class OnnxVarietyDetector:
         self._validate_output_shape(outputs[0].shape)
 
     def _validate_input_shape(self, shape: list[object]) -> None:
-        expected = (EXPECTED_BATCH, EXPECTED_CHANNELS, self._input_size, self._input_size)
-        normalized = tuple(dimension if isinstance(dimension, int) else -1 for dimension in shape)
+        expected = (
+            EXPECTED_BATCH,
+            EXPECTED_CHANNELS,
+            self._input_size,
+            self._input_size,
+        )
+        normalized = tuple(
+            dimension if isinstance(dimension, int) else -1 for dimension in shape
+        )
         if len(normalized) != EXPECTED_INPUT_RANK or normalized != expected:
             raise VarietyDetectorError(
                 f"The variety detector expects input {normalized}, but this server is "
@@ -119,7 +135,9 @@ class OnnxVarietyDetector:
 
     def _validate_output_shape(self, shape: list[object]) -> None:
         channels = BOX_FIELDS + NUM_CLASSES
-        normalized = tuple(dimension if isinstance(dimension, int) else -1 for dimension in shape)
+        normalized = tuple(
+            dimension if isinstance(dimension, int) else -1 for dimension in shape
+        )
         if len(normalized) != EXPECTED_OUTPUT_RANK:
             raise VarietyDetectorError(
                 f"The variety detector output must be rank 3, got {normalized}."

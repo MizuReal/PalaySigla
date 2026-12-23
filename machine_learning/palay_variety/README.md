@@ -1,8 +1,9 @@
 # palay_variety
 
-Per-grain paddy variety detector: five varieties, one bounding box per grain,
-variety as the class. One package holds the whole variety pipeline — recipe,
-audit call, training lifecycle, scoring, composition metric, and ONNX export.
+Per-grain paddy variety detector: eight varieties, one bounding box per grain,
+variety as the class. One package holds the whole variety pipeline — external
+dataset build, recipe, audit call, training lifecycle, scoring, composition
+metric, and ONNX export.
 
 The defect/mold pipeline lives in `machine_learning/palay_molds_defects/`.
 Both packages import the shared audit, `data.yaml` preparation, metric, review,
@@ -10,10 +11,43 @@ and ONNX export helpers instead of copying them.
 
 ## Dataset
 
-Roboflow export `Palay_Variety.v4.fixed.yolov11.zip` (version 4 of
-`palay_variety`, CC BY 4.0, workspace `mlaaw`), audited at 1024 px. The `.fixed`
-step only drops the duplicate `data.yaml` entries Roboflow writes one per split;
-Kaggle refuses an archive that contains them.
+The training root is `machine_learning/datasets/Combined_8_Models/`, built by
+`python -m machine_learning.palay_variety.build_combined_dataset` from three
+read-only archives. Frozen class order:
+
+`0 LONGPIN, 1 RC160, 2 RC216, 3 RC218, 4 RC222, 5 JACKPOT, 6 MALAGKIT, 7 RC440`
+
+| Source | License | Role |
+|---|---|---|
+| `Palay_Variety.v4.fixed.yolov11.zip` | CC BY 4.0 (`mlaaw/palay_variety` v4) | In-house 1024 px tiles, classes 0-4 copied unchanged; the 36 malformed polygon-label train tiles are skipped and logged |
+| `3_Varities_Exclusion_Needed.zip` | CC BY 4.0 (`engr-tiocson/palay-hfrge` v2) | Full-res 3264×2448 single-grain classification photos. Only `jackpot` (class 5) and `malagkit` (class 6) are converted to synthetic white 1024 px tiles; all 1,999 `dinorado` images are excluded (Dinorado is the market name of NSIC Rc 218, already class 3) |
+| `RC440.zip` | CC BY 4.0 (`roboflowdata-e8iba/rice-seed-dhab9`) | Full-res 3072×3072 paddy box images. Only pure `RC440` images become class 7 (255 images, 3,508 boxes); 105 `seed`-only images and 8 non-box polygon-label train images are excluded. A near-duplicate cluster crossed the original Roboflow split, so the 255 clean images are deterministically re-split 70/20/10 by thumbnail-similarity clusters |
+
+- **Engr Tiocson conversion:** the grain is segmented by hue difference from
+  its coloured paper backdrop, cropped with feathered alpha, rotated/scaled to
+  the in-house grain size (~138–176 px), and composited onto white 1024×1024
+  tiles (3–7 grains per tile, one class per tile, non-overlapping). Train grains
+  are reused under new transforms until each class reaches 4,800+ boxes
+  (JACKPOT 4,801, MALAGKIT 4,802); valid/test grains are used once (JACKPOT
+  395/190, MALAGKIT 404/214 boxes after 10 rejected edge-touching source
+  grains). Cutout rejections are listed in `build_report.json`.
+- **Integrity gates:** frozen 8-name `data.yaml`; every image has a label file;
+  every row is a valid 5-field YOLO box with class id 0–7; every class has at
+  least 50 boxes in every split; v4 null tiles are preserved; exact cross-split
+  duplicate scan is clean; no RC440 near-duplicate cluster crosses splits.
+  Exact counts, input SHA-256 hashes, exclusions, seed, and rejections live in
+  `Combined_8_Models/build_report.json`.
+- **Combined_8_Models audit (1024 px, clean):**
+
+| Split | Images | Labelled | Null | Boxes | p50 grain |
+|---|---|---|---|---|---|
+| train | 7,828 | 7,328 | 500 | 37,225 | 131.2 px |
+| valid | 1,867 | 1,730 | 137 | 9,239 | 148.6 px |
+| test | 951 | 867 | 84 | 4,781 | 144.8 px |
+
+RC440 contributes 178/51/26 images (2,453/709/346 boxes); JACKPOT contributes
+4,801/395/190 boxes and MALAGKIT 4,802/404/214 across the three splits.
+- **In-house v4 source audit (classes 0-4):**
 
 | Split | Tiles | Photos | Labelled | Null | Skipped | Boxes | median grain |
 |---|---|---|---|---|---|---|---|
@@ -21,20 +55,11 @@ Kaggle refuses an archive that contains them.
 | valid | 1,658 | 50 | 1,521 | 137 | 0 | 7,731 | 160 px |
 | test | 841 | 26 | 757 | 84 | 0 | 4,031 | 155 px |
 
-- Classes, in ONNX channel order: `LONGPIN, RC160, RC216, RC218, RC222`.
-- Tiles are 1024×1024, cut 6×6 from the phone photos, so training at 1024 resamples nothing.
-- Splits are made per source photo: 176 / 50 / 26 photos (70 / 20 / 10), zero overlap.
-  **The effective sample size is 252 photos, not 8,265 tiles** — read per-photo
-  metrics before believing a tile mAP.
-- All 36 skipped train tiles come from one photo, `IMG_20261123_105405_644`,
-  annotated with a single full-tile variety polygon instead of per-grain boxes.
-  The trainer discards such files, the audit lists them, and they are excluded
-  from every count above (`skipped` column), so that photo contributes no
-  training tiles. Those tiles hold 155 RC218 boxes, so the train RC218 count is
-  5,216, not the 5,371 raw label rows.
-- Train was rebalanced across classes (4,795–5,397 boxes each); `valid` and `test`
-  were not, so test's RC160 support is 367 boxes against LONGPIN's 1,331. Read
-  per-class AP and `composition.json`, never the headline mAP alone.
+Tiles are 1024×1024 cut 6×6 from phone photos; splits are per source photo.
+The effective sample size is the number of source photos, not tiles — the
+combined dataset adds synthetic tiles for two classes and single-session
+external photos for RC440, so read per-class AP, the confusion matrix, and
+`composition.json` rather than the headline mAP alone.
 
 ## Layout
 
@@ -42,6 +67,8 @@ Kaggle refuses an archive that contains them.
 |---|---|
 | `variety.yaml` | The recipe: YOLO11-S, 1024 px, camera-simulation augmentation |
 | `config.py` | Recipe loading, serving contract (class order + input size), split resolution |
+| `build_combined_dataset.py` | Builds `Combined_8_Models` from the three archives with exclusions and integrity gates |
+| `grain_sprites.py` | Grain cutout extraction and synthetic 1024 px tile composition |
 | `train.py` | Audit gate, training, resume, `run_summary.json` + `variety_manifest.json` |
 | `evaluate.py` | One validation pass, per-class precision/recall/AP, review images |
 | `composition.py` | Per-photo variety shares and error against the annotations |
@@ -52,6 +79,9 @@ Kaggle refuses an archive that contains them.
 ## Commands
 
 ```bash
+# 0. Build the eight-class dataset (requires the three source zips in machine_learning/datasets/).
+python -m machine_learning.palay_variety.build_combined_dataset --workers 6
+
 # 1. Audit first; training refuses to start while it reports problems.
 python -m machine_learning.palay_variety.cli audit
 
@@ -69,7 +99,7 @@ python -m machine_learning.palay_variety.cli composition
 python -m machine_learning.palay_variety.cli export
 ```
 
-Every command writes its record into `output_dir/run_name/`:
+Every artifact-producing command writes its record into `output_dir/run_name/`:
 `run_summary.json`, `variety_manifest.json`, `evaluation.json`,
 `composition.json`, `export.json`.
 
@@ -113,18 +143,17 @@ sample test in `palay_detection_prototyping/VARIETY.md` is the real purity check
   ±5 points
 
 A missed threshold is an annotation or separability finding first, a
-hyperparameter finding second. With 19 test photos, test numbers are noisy:
-tune nothing against them.
+hyperparameter finding second. Test numbers are noisy: tune nothing against them.
 
 ## Handoff
 
 `export` prints:
 
 ```
-ASSESS_VARIETY_MODEL_PATH=<run>/weights/best.onnx
-ASSESS_VARIETY_MODEL_SHA256=<sha256>
-ASSESS_VARIETY_IMGSZ=1024
-ASSESS_VARIETY_CLASSES=LONGPIN,RC160,RC216,RC218,RC222
+VARIETY_MODEL_PATH=<run>/weights/best.onnx
+VARIETY_MODEL_SHA256=<sha256>
+VARIETY_IMGSZ=1024
+VARIETY_CLASSES=LONGPIN,RC160,RC216,RC218,RC222,JACKPOT,MALAGKIT,RC440
 ```
 
 The backend tiles at 1024 with 15–20 % overlap, merges boxes across tiles with
@@ -137,8 +166,8 @@ pip install -r machine_learning/requirements-dev.txt
 python -m pytest machine_learning/palay_variety/tests -q
 ```
 
-No torch and no ultralytics: the suite runs on a bare interpreter with synthetic
-labels and fake metric objects.
+No torch and no ultralytics: the suite runs on Pillow/OpenCV/NumPy with
+synthetic labels and fake metric objects.
 
 ## Licensing
 

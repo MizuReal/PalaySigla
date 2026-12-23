@@ -58,8 +58,10 @@ def test_predict_returns_the_top_class_and_review_flag(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     model_path, spec_path = write_artifacts(tmp_path)
-    probabilities = [0.1, 0.1, 0.1, 0.7, 0.0]
-    monkeypatch.setattr(sensor_model, "create_session", lambda _path: FakeSession(probabilities))
+    probabilities = [0.05, 0.05, 0.05, 0.7, 0.05, 0.03, 0.03, 0.04]
+    monkeypatch.setattr(
+        sensor_model, "create_session", lambda _path: FakeSession(probabilities)
+    )
     detector = OnnxSensorFusion(
         str(model_path), feature_spec_path=str(spec_path), review_threshold=0.8
     )
@@ -80,7 +82,7 @@ def test_predict_rejects_wrong_feature_count(
     monkeypatch.setattr(
         sensor_model,
         "create_session",
-        lambda _path: FakeSession([0.2, 0.2, 0.2, 0.2, 0.2]),
+        lambda _path: FakeSession([0.125] * len(CLASS_NAMES)),
     )
     detector = OnnxSensorFusion(str(model_path), feature_spec_path=str(spec_path))
 
@@ -93,7 +95,7 @@ def test_rejects_bad_hash(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(
         sensor_model,
         "create_session",
-        lambda _path: FakeSession([0.2, 0.2, 0.2, 0.2, 0.2]),
+        lambda _path: FakeSession([0.125] * len(CLASS_NAMES)),
     )
 
     with pytest.raises(SensorFusionError, match="SHA-256"):

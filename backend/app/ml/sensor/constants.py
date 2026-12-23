@@ -9,13 +9,25 @@ from __future__ import annotations
 
 from typing import Final
 
-CLASS_NAMES: Final = ("LONGPIN", "RC160", "RC216", "RC218", "RC222")
+CLASS_NAMES: Final = (
+    "LONGPIN",
+    "RC160",
+    "RC216",
+    "RC218",
+    "RC222",
+    "JACKPOT",
+    "MALAGKIT",
+    "RC440",
+)
 CLASS_LABELS: Final = {
     "LONGPIN": "Longpin",
     "RC160": "RC 160",
     "RC216": "RC 216",
     "RC218": "RC 218",
     "RC222": "RC 222",
+    "JACKPOT": "Jackpot",
+    "MALAGKIT": "Malagkit",
+    "RC440": "RC 440",
 }
 NUM_CLASSES: Final = len(CLASS_NAMES)
 
@@ -39,6 +51,9 @@ IMAGE_FEATURES: Final = (
     "variety_share_rc216",
     "variety_share_rc218",
     "variety_share_rc222",
+    "variety_share_jackpot",
+    "variety_share_malagkit",
+    "variety_share_rc440",
     "top_variety_share",
     "variety_entropy",
     "mold_defect_rate",
@@ -73,4 +88,4 @@ EXPECTED_BATCH: Final = 1
 PROBABILITY_SUM_TOLERANCE: Final = 0.05
 DEFAULT_REVIEW_THRESHOLD: Final = 0.55
 
-MODEL_VERSION = "sensor-fusion-v1"
+MODEL_VERSION = "sensor-fusion-v2"
